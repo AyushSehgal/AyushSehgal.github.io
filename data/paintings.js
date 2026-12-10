@@ -5,15 +5,16 @@
   date      (required) When you made it, as you'd say it, e.g. "May 2008".
   medium    (required) e.g. "watercolor", "acrylic".
   story     (optional) A line about the piece.
-  image     (required) Full-size image URL.
-  thumb     (optional) Small image URL (about 400px wide). Used on grids so pages stay light;
-            falls back to image when missing.
+  image     (required) The image the site shows. Use a small, watermarked copy in
+            images/paintings/ (about 640px on the long side), never the full-size original.
+  original  (optional) Where the full-size original lives. Kept for your records; the site
+            never loads it.
   featured  (optional) true = also shown on the home page.
 */
 (function () {
   const CDN = "https://cdn.jsdelivr.net/gh/AyushSehgal/website_cdn@v0.0.2/gallery_images/compressed/";
   const p = (n, title, date, medium, story, featured) =>
-    ({ title, date, medium, story: story || "", image: CDN + n + ".webp", featured: !!featured });
+    ({ title, date, medium, story: story || "", image: "images/paintings/" + n + ".webp", original: CDN + n + ".webp", featured: !!featured });
 
   window.PAINTINGS = [
     p("01", "Tri-Color Sunset", "May 2008", "watercolor", "I was 8 years old, hence the clear strokes.", true),

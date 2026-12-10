@@ -118,6 +118,9 @@ dialog.finder .term { margin: 0; box-shadow: 0 20px 60px rgb(0 0 0 / 0.35); }
 .art button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 .frame { position: relative; aspect-ratio: 1 / 1; border-radius: 6px; overflow: hidden; background: var(--soft); }
 .art.big .frame { aspect-ratio: 4 / 5; }
+.frame { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.frame img { pointer-events: none; -webkit-user-drag: none; }
+.frame::after { content: "© Ayush Sehgal"; position: absolute; left: 8px; bottom: 6px; z-index: 1; font-size: 12px; font-weight: 600; color: rgb(255 255 255 / 0.9); text-shadow: 0 1px 2px rgb(0 0 0 / 0.6); pointer-events: none; }
 .frame img, .frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .frame canvas { image-rendering: pixelated; transition: opacity .25s; }
 .frame.full canvas, .art button:hover canvas, .art button:focus-visible canvas { opacity: 0; }

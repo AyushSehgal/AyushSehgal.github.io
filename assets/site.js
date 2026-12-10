@@ -72,7 +72,7 @@
       : `<strong>${esc(p.title)}</strong><br><span class="m">${esc(p.date.split(" ").pop())}</span>`;
     return `<li id="${slug(p.title)}"><figure>
       <button type="button" aria-label="${esc(p.title)}: show in full colour"><div class="frame">
-        <img data-src="${esc(p.thumb || p.image)}" alt="${esc(p.title)}, ${esc(p.medium)}, ${esc(p.date)}" loading="lazy" decoding="async" crossorigin="anonymous">
+        <img data-src="${esc(p.image)}" draggable="false" alt="${esc(p.title)}, ${esc(p.medium)}, ${esc(p.date)}" decoding="async">
         <canvas data-ratio="${big ? 1.25 : 1}" aria-hidden="true"></canvas>
       </div></button>
       <figcaption>${cap}</figcaption></figure></li>`;
@@ -88,9 +88,17 @@
       seen.observe(img);
     });
   });
+  /* Discourage saving: no right-click menu, dragging or long-press save on paintings.
+     The files themselves carry a baked-in watermark for anything that gets copied anyway. */
+  document.addEventListener("contextmenu", (e) => { if (e.target.closest && e.target.closest(".frame")) e.preventDefault(); });
+  document.addEventListener("dragstart", (e) => { if (e.target.closest && e.target.closest(".frame")) e.preventDefault(); });
   $$("[data-bits]").forEach((b) => b.addEventListener("click", () => {
     const full = b.dataset.bits === "full";
-    $$("[data-bits]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    /* Discourage saving: no right-click menu, dragging or long-press save on paintings.
+     The files themselves carry a baked-in watermark for anything that gets copied anyway. */
+  document.addEventListener("contextmenu", (e) => { if (e.target.closest && e.target.closest(".frame")) e.preventDefault(); });
+  document.addEventListener("dragstart", (e) => { if (e.target.closest && e.target.closest(".frame")) e.preventDefault(); });
+  $$("[data-bits]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     $$(".art .frame").forEach((f) => f.classList.toggle("full", full));
   }));
 
