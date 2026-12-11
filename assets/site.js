@@ -48,7 +48,7 @@
     const links = (p.links || []).filter((l) => l && l.label && (l.url || l.file)).map((l) => l.file
       ? `<a href="${esc(l.file)}" target="_blank" rel="noopener" data-pdf data-title="${esc(p.name + " · " + l.label)}">${esc(l.label)} <span class="pdf-tag">PDF</span></a>`
       : `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join("");
-    const meta = [p.year, p.status === "in-progress" ? "in progress" : ""].filter(Boolean).join(" · ");
+    const meta = p.status === "in-progress" ? "in progress" : "";
     return `<div class="proj" id="${slug(p.name)}">
       <div class="n">${esc(p.name)}${meta ? ` <span>· ${esc(meta)}</span>` : ""}</div>
       <div class="r${p.result ? " ai" : ""}">${esc(p.result || areaOf(p))}</div>
