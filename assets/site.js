@@ -30,7 +30,7 @@
       <div class="n">${esc(p.name)}${meta ? ` <span>· ${esc(meta)}</span>` : ""}</div>
       <div class="r${p.area === "ai" ? " ai" : ""}">${esc(p.result || AREAS[p.area] || "")}</div>
       <div class="s">${esc(p.summary)}</div>
-      <div class="l">${links}</div>
+      <div class="l">${links}<button type="button" class="ask" data-ask="${esc(p.name)}">Request more info</button></div>
       ${p.tags && p.tags.length ? `<div class="tags">${p.tags.map(esc).join(" · ")}</div>` : ""}
     </div>`;
   }
@@ -265,6 +265,67 @@
   document.addEventListener("keydown", (e) => {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName);
     if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing)) { e.preventDefault(); openFinder(); }
+  });
+
+  /* ── Request more info about a project ──────────────────
+     A static site can't send email by itself. If FORM_ENDPOINT is set (e.g. a Formspree form URL),
+     the request is posted there and arrives in your inbox. If it's empty, "Send" opens the visitor's
+     own email app with the message already written, addressed to you. */
+  const CONTACT = { user: "ayush25sehgal", domain: "gmail.com", FORM_ENDPOINT: "" };
+  let askDlg = null;
+  function openAsk(project) {
+    if (!askDlg) {
+      askDlg = document.createElement("dialog");
+      askDlg.className = "ask-dlg";
+      askDlg.innerHTML = `<form method="dialog" novalidate>
+        <h2 id="ask-title">Ask about a project</h2>
+        <p class="ask-sub">Tell me what you'd like to know and I'll get back to you.</p>
+        <label for="ask-msg">What are you looking for?</label>
+        <textarea id="ask-msg" name="message" rows="5" required placeholder="e.g. How did you measure the speed-up? Is the code available?"></textarea>
+        <label for="ask-from">Your email</label>
+        <input id="ask-from" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+        <p class="ask-err" role="alert" hidden></p>
+        <p class="ask-note"></p>
+        <div class="ask-actions"><button type="button" class="btn-sm" data-cancel>Cancel</button><button type="submit" class="btn">Send</button></div>
+      </form>`;
+      askDlg.setAttribute("aria-labelledby", "ask-title");
+      document.body.appendChild(askDlg);
+      $("[data-cancel]", askDlg).addEventListener("click", () => askDlg.close());
+      $("form", askDlg).addEventListener("input", () => { $(".ask-err", askDlg).hidden = true; });
+      askDlg.addEventListener("click", (e) => { if (e.target === askDlg) askDlg.close(); });
+      $("form", askDlg).addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const msg = $("#ask-msg", askDlg).value.trim(), from = $("#ask-from", askDlg).value.trim();
+        const err = $(".ask-err", askDlg), proj = askDlg.dataset.project;
+        if (!msg) { err.textContent = "Add a line about what you're looking for."; err.hidden = false; return; }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(from)) { err.textContent = "Add an email I can reply to."; err.hidden = false; return; }
+        err.hidden = true;
+        const subject = `More info: ${proj}`;
+        const body = `Project: ${proj}\nFrom: ${from}\n\n${msg}\n\n(Sent from ayushsehgal.com)`;
+        if (CONTACT.FORM_ENDPOINT) {
+          try {
+            const r = await fetch(CONTACT.FORM_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ project: proj, email: from, message: msg, _subject: subject }) });
+            if (!r.ok) throw new Error(r.status);
+            $("form", askDlg).innerHTML = `<h2>Thanks!</h2><p class="ask-sub">Your question about ${esc(proj)} is on its way. I'll reply to ${esc(from)}.</p><div class="ask-actions"><button type="button" class="btn" onclick="this.closest('dialog').close()">Close</button></div>`;
+            askDlg.dataset.sent = "1";
+          } catch (x) { err.textContent = "That didn't go through. Please try again in a moment."; err.hidden = false; }
+          return;
+        }
+        location.href = `mailto:${CONTACT.user}@${CONTACT.domain}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        askDlg.close();
+      });
+    }
+    if (askDlg.dataset.sent) { askDlg.remove(); askDlg = null; return openAsk(project); }
+    askDlg.dataset.project = project;
+    $("#ask-title", askDlg).textContent = `Ask about ${project}`;
+    $(".ask-note", askDlg).textContent = CONTACT.FORM_ENDPOINT ? "" : "Send opens your email app with this message ready to go.";
+    $(".ask-err", askDlg).hidden = true;
+    askDlg.showModal();
+    $("#ask-msg", askDlg).focus();
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-ask]");
+    if (b) openAsk(b.dataset.ask);
   });
 
   /* ── Email: shown only when asked, and never written whole in the page source ── */
