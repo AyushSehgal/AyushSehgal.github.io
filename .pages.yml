@@ -1,5 +1,13 @@
 # Pages CMS (https://pagescms.org): sign in at app.pagescms.org with GitHub to edit
 # projects in a form. Each save is a commit to this repo, and GitHub Pages republishes.
+media:
+  - name: documents
+    label: Project files
+    input: files/projects
+    output: /files/projects
+    extensions: [pdf]
+    rename: safe
+    maxsize: 20MB
 content:
   - name: projects
     label: Projects
@@ -51,22 +59,30 @@ content:
         type: string
         list: true
       - name: links
-        label: Links
+        label: Links and documents
+        description: For each one, add a label and either a web address or an uploaded PDF. PDFs open in a viewer on your site.
         type: object
         list: true
         fields:
           - name: label
             label: Label
-            description: e.g. GitHub, Write-up, Demo.
+            description: e.g. GitHub, Write-up, Paper, Slides.
             type: string
             required: true
           - name: url
-            label: URL
+            label: Web address
+            description: Leave empty if you're uploading a PDF instead.
             type: string
-            required: true
             pattern:
-              regex: '^https?://'
-              message: Start the link with https://
+              regex: '^(https?://\S+)?$'
+              message: Start the address with https://
+          - name: file
+            label: PDF
+            description: Upload or pick a PDF. Leave empty if you used a web address.
+            type: file
+            options:
+              media: documents
+              extensions: [pdf]
       - name: draft
         label: Draft (hidden from the site)
         type: boolean

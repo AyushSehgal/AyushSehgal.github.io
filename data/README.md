@@ -21,7 +21,7 @@ The form is defined in `/.pages.yml`. You can also edit `projects.json` by hand.
 | `result`   |          | Short headline on the right, e.g. `p99 −62%`. |
 | `featured` |          | `true` also shows it on the home page. |
 | `tags`     |          | List of tools, e.g. `["Python", "CUDA"]`. |
-| `links`    |          | List of `{ "label": "GitHub", "url": "https://…" }`. |
+| `links`    |          | List of links or documents. Each has a `label` and either a `url` or a `file`: an uploaded PDF in `files/projects/`, e.g. `{ "label": "Paper", "file": "/files/projects/paper.pdf" }`. PDFs open in a viewer on the page (a new tab on phones). |
 | `draft`    |          | `true` hides it everywhere. |
 
 ## Paintings: `paintings.js`

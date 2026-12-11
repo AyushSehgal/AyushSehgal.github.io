@@ -31,7 +31,10 @@
   /* A short version for search results: the first sentence, cut to about 140 characters. */
   const shortOf = (t) => { const f = (t.split(/(?<=[.!?])\s/)[0] || t).replace(/\s+/g, " "); return f.length > 140 ? f.slice(0, 137).trimEnd() + "…" : f; };
   function projectRow(p, clamp) {
-    const links = (p.links || []).map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join("");
+    /* A link is either a web address or an uploaded PDF (shown in the on-page viewer). */
+    const links = (p.links || []).filter((l) => l && l.label && (l.url || l.file)).map((l) => l.file
+      ? `<a href="${esc(l.file)}" target="_blank" rel="noopener" data-pdf data-title="${esc(p.name + " · " + l.label)}">${esc(l.label)} <span class="pdf-tag">PDF</span></a>`
+      : `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join("");
     const meta = [p.year, p.status === "in-progress" ? "in progress" : ""].filter(Boolean).join(" · ");
     return `<div class="proj" id="${slug(p.name)}">
       <div class="n">${esc(p.name)}${meta ? ` <span>· ${esc(meta)}</span>` : ""}</div>
@@ -348,6 +351,33 @@
   document.addEventListener("click", (e) => {
     const b = e.target.closest && e.target.closest("[data-ask]");
     if (b) openAsk(b.dataset.ask);
+  });
+
+  /* ── PDF viewer: opens uploaded PDFs on the page. Small screens open them in a new tab instead,
+     because phone browsers don't show PDFs well inside a page. ── */
+  let pdfDlg = null;
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest("a[data-pdf]");
+    if (!a || matchMedia("(max-width: 700px)").matches || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    if (!pdfDlg) {
+      pdfDlg = document.createElement("dialog");
+      pdfDlg.className = "pdf-dlg";
+      pdfDlg.innerHTML = `<div class="pdf-bar"><strong class="pdf-title"></strong>
+        <span class="pdf-actions"><a class="btn-sm pdf-open" target="_blank" rel="noopener">Open in new tab</a>
+        <button type="button" class="btn-sm" data-close aria-label="Close">✕</button></span></div>
+        <iframe class="pdf-frame" title="PDF"></iframe>`;
+      document.body.appendChild(pdfDlg);
+      $("[data-close]", pdfDlg).addEventListener("click", () => pdfDlg.close());
+      pdfDlg.addEventListener("click", (ev) => { if (ev.target === pdfDlg) pdfDlg.close(); });
+      pdfDlg.addEventListener("close", () => { $(".pdf-frame", pdfDlg).src = "about:blank"; });
+    }
+    const href = a.getAttribute("href");
+    $(".pdf-title", pdfDlg).textContent = a.dataset.title || "PDF";
+    $(".pdf-open", pdfDlg).href = href;
+    $(".pdf-frame", pdfDlg).title = a.dataset.title || "PDF";
+    $(".pdf-frame", pdfDlg).src = href;
+    pdfDlg.showModal();
   });
 
   /* ── Email: shown only when asked, and never written whole in the page source ── */
