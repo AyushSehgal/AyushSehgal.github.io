@@ -37,7 +37,7 @@
     "area": "Hardware",
     "year": 2023,
     "status": "complete",
-    "featured": true,
+    "featured": false,
     "tags": [
       "Hardware",
       "NAS",
@@ -92,7 +92,7 @@
     "area": "Data",
     "year": 2024,
     "status": "complete",
-    "featured": true,
+    "featured": false,
     "tags": [
       "Python",
       "Spotify API",
@@ -126,7 +126,7 @@
     "area": "AI Safety",
     "year": 2025,
     "status": "complete",
-    "featured": false,
+    "featured": true,
     "links": [
       {
         "label": "Presentation",
