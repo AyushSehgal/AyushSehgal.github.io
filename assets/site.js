@@ -267,22 +267,47 @@
     if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing)) { e.preventDefault(); openFinder(); }
   });
 
-  /* ── Speed band: real numbers from this visit ──────────── */
+  /* ── Email: shown only when asked, and never written whole in the page source ── */
+  $$("[data-email]").forEach((btn) => {
+    const out = document.getElementById(btn.getAttribute("aria-controls"));
+    btn.addEventListener("click", () => {
+      const open = btn.getAttribute("aria-expanded") !== "true";
+      if (open && !out.textContent) out.textContent = btn.dataset.u + "@" + btn.dataset.d;
+      out.hidden = !open;
+      btn.setAttribute("aria-expanded", String(open));
+    });
+  });
+
+  /* ── Speed widgets: real numbers from this visit ─────────── */
   const speed = $("[data-speed]");
   const fmtBytes = (b) => b < 1024 ? b + " B" : b < 1024 * 1024 ? Math.round(b / 1024) + " KB" : (b / 1048576).toFixed(1) + " MB";
   const fmtMs = (ms) => ms < 1000 ? Math.round(ms) + " ms" : (ms / 1000).toFixed(1) + " s";
+  if (speed) {
+    /* Hover or focus shows a widget's explanation; click pins it open (and is how touch screens see it). */
+    const widgets = $$(".widget", speed);
+    widgets.forEach((w) => {
+      if (w.hasAttribute("data-speedtest")) return;
+      w.addEventListener("click", () => {
+        const open = !w.classList.contains("open");
+        widgets.forEach((x) => x.classList.remove("open"));
+        w.classList.toggle("open", open);
+      });
+    });
+    document.addEventListener("click", (e) => { if (!speed.contains(e.target)) widgets.forEach((x) => x.classList.remove("open")); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") widgets.forEach((x) => x.classList.remove("open")); });
+  }
   if (speed && window.performance && performance.getEntriesByType) {
     /* What each ring is measured against. Size and requests: HTTP Archive Web Almanac 2024 desktop
        medians. Load: Google's 2.5 s "good" LCP line. First paint: 1.8 s "good" FCP. Server: 0.8 s "good" TTFB. */
     const TYPICAL = { size: 2652 * 1024, reqs: 71, load: 2500, fcp: 1800, ttfb: 800 };
-    const WHAT = { size: "of a typical page's size", reqs: "of a typical page's requests", load: "of Google's 2.5 s good-load line", fcp: "of Google's 1.8 s good first-paint line", ttfb: "of Google's 0.8 s good server-response line" };
+    const VS = { size: "of a typical page", reqs: "of a typical page", load: "of the 2.5 s line", fcp: "of the 1.8 s line", ttfb: "of the 0.8 s line" };
     function fill(key, value, label) {
-      const li = $(`[data-metric="${key}"]`, speed);
-      if (!li) return;
+      const w = $(`[data-metric="${key}"]`, speed);
+      if (!w) return;
       const f = Math.max(0, value / TYPICAL[key]), pct = f * 100;
-      $(".ring", li).style.setProperty("--deg", Math.min(360, Math.max(4, f * 360)).toFixed(1) + "deg");
-      $(".ring b", li).textContent = label;
-      li.title = `${label}: ${pct < 1 ? pct.toFixed(1) : Math.round(pct)}% ${WHAT[key]}`;
+      $(".ring", w).style.setProperty("--deg", Math.min(360, Math.max(4, f * 360)).toFixed(1) + "deg");
+      $(".ring b", w).textContent = label;
+      $(".tip-live", w).textContent = `This visit: ${label}, ${pct < 1 ? pct.toFixed(1) : Math.round(pct)}% ${VS[key]}.`;
     }
     function measure() {
       const nav = performance.getEntriesByType("navigation")[0];
@@ -299,25 +324,15 @@
     }
     document.readyState === "complete" ? setTimeout(measure, 0) : addEventListener("load", () => setTimeout(measure, 0));
 
-    /* The browser's own estimate of the visitor's connection (Chrome, Edge and other Chromium browsers). */
-    const conn = navigator.connection, connEl = $("[data-conn]", speed);
-    if (conn && connEl && (conn.downlink || conn.rtt)) {
-      const show = () => {
-        const parts = [conn.effectiveType && conn.effectiveType.toUpperCase(), conn.downlink && `about ${conn.downlink} Mbps`, conn.rtt && `${conn.rtt} ms round trip`].filter(Boolean);
-        connEl.textContent = "Your connection, as your browser estimates it: " + parts.join(" · ");
-        connEl.hidden = false;
-      };
-      show();
-      conn.addEventListener && conn.addEventListener("change", show);
-    }
-
-    /* Speed test: only runs when asked. Latency = median of 5 tiny requests; download = a 2 MB file. */
-    const btn = $("[data-speedtest]", speed), out = $("[data-test-out]", speed);
-    if (btn && out && window.fetch) btn.addEventListener("click", async () => {
-      const url = "assets/speedtest.bin";
-      btn.disabled = true; out.hidden = false;
+    /* Speed test: only runs when asked. Latency = median of 5 one-byte requests; download = a 2 MB file. */
+    const btn = $("[data-speedtest]", speed);
+    if (btn && window.fetch) btn.addEventListener("click", async () => {
+      if (btn.dataset.busy) return;
+      btn.dataset.busy = "1";
+      const ring = $(".ring", btn), val = $(".ring b", btn), lab = $(".wl", btn), live = $(".tip-live", btn);
+      const setRing = (f) => ring.style.setProperty("--deg", Math.max(4, f * 360).toFixed(1) + "deg");
       try {
-        out.textContent = "Measuring latency…";
+        val.textContent = "ping"; setRing(0);
         const pings = [];
         for (let i = 0; i < 5; i++) {
           const t = performance.now();
@@ -326,25 +341,29 @@
         }
         pings.sort((x, y) => x - y);
         const latency = pings[2];
-        out.textContent = `Latency ${fmtMs(latency)} · downloading 2 MB…`;
         const t0 = performance.now();
-        const r = await fetch(`${url}?t=${Date.now()}`, { cache: "no-store" });
-        const reader = r.body.getReader();
+        const r = await fetch(`assets/speedtest.bin?t=${Date.now()}`, { cache: "no-store" });
+        const reader = r.body.getReader(), total = 2097152;
         let got = 0, tFirst = 0;
         for (;;) {
           const { done, value } = await reader.read();
           if (done) break;
           if (!tFirst) tFirst = performance.now();
           got += value.length;
-          out.textContent = `Latency ${fmtMs(latency)} · downloading… ${Math.round(got / 20971.52)}%`;
+          setRing(got / total);
+          val.textContent = Math.round((got / total) * 100) + "%";
         }
         const secs = Math.max(0.001, (performance.now() - (tFirst || t0)) / 1000);
         const mbps = (got * 8) / secs / 1e6;
-        out.textContent = `Your speed test: ${mbps >= 100 ? Math.round(mbps) : mbps.toFixed(1)} Mbps download · ${fmtMs(latency)} latency (to this site's server).`;
+        const m = mbps >= 100 ? String(Math.round(mbps)) : mbps.toFixed(1);
+        val.textContent = m;
+        lab.textContent = `Mb/s · ${fmtMs(latency)}`;
+        live.textContent = `Your result: ${m} Mbps download, ${fmtMs(latency)} latency to this site's server. Click to run it again.`;
       } catch (e) {
-        out.textContent = "The speed test couldn't finish. Check your connection and try again.";
+        val.textContent = "Retry"; setRing(0);
+        live.textContent = "The test couldn't finish. Check your connection and click to try again.";
       }
-      btn.disabled = false; btn.textContent = "Run it again";
+      delete btn.dataset.busy;
     });
   }
 })();
