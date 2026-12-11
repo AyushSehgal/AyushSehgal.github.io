@@ -142,3 +142,26 @@ dialog.finder .term { margin: 0; box-shadow: 0 20px 60px rgb(0 0 0 / 0.35); }
 
 footer.site { margin-top: 56px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
 footer.site .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-top: 20px; padding-bottom: 40px; }
+
+/* Affiliations, email, topics */
+.affil { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 6px 0 0; padding: 0; list-style: none; }
+.affil li { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; }
+.affil li img { height: 16px; width: auto; }
+.email { color: var(--ink); font-family: var(--mono); font-size: 14px; user-select: all; }
+.topics { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 16px; }
+.topics li { border-top: 2px solid var(--ink); padding-top: 10px; font-weight: 600; }
+.hint { margin: -2px 0 12px; color: var(--muted); font-size: 14px; }
+canvas[data-depth="full"] { opacity: 0; }
+
+/* Full painting viewer */
+dialog.viewer { width: min(1100px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 0; border: 0; border-radius: 14px; background: var(--bg); color: var(--ink); overflow: hidden; }
+dialog.viewer::backdrop { background: rgb(10 12 16 / 0.8); }
+.vbox { display: flex; flex-direction: column; max-height: calc(100vh - 32px); }
+.vimg { flex: 1 1 auto; min-height: 0; display: grid; place-items: center; background: #0b0c0f; -webkit-touch-callout: none; user-select: none; }
+.vimg img { max-width: 100%; max-height: calc(100vh - 140px); object-fit: contain; pointer-events: none; }
+.vbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 20px; padding: 14px 18px; font-size: 15px; }
+.vm { color: var(--muted); }
+.vs { color: var(--body); font-size: 14px; margin-top: 2px; }
+.vnav { display: flex; align-items: center; gap: 8px; }
+.vc { color: var(--muted); font-size: 14px; margin-right: 6px; font-variant-numeric: tabular-nums; }
+.vnav button { width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); color: var(--ink); font-size: 16px; cursor: pointer; }

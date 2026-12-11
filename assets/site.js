@@ -42,23 +42,69 @@
     }).join("");
   });
 
-  /* ── Paintings (shown quantized, hover or tap for full colour) ── */
+  /* ── Paintings: shown at a reduced colour depth, hover for full colour, click to view whole ── */
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-  function quantize(img, canvas) {
-    const w = 72, h = Math.round(w * (canvas.dataset.ratio || 1));
-    canvas.width = w; canvas.height = h;
-    const ctx = canvas.getContext("2d");
+  const DEPTHS = { 2: { n: 4, amp: 56 }, 4: { n: 16, amp: 30 }, 8: { n: 256, amp: 10 } };
+  let depth = "2";
+  try { depth = localStorage.getItem("bits") || "2"; } catch (e) {}
+  /* Median cut: split the colour cube until there are n boxes, then average each box. */
+  function palette(px, n) {
+    const pts = [];
+    for (let i = 0; i < px.length; i += 4) pts.push([px[i], px[i + 1], px[i + 2]]);
+    let boxes = [pts];
+    while (boxes.length < n) {
+      let bi = -1, bc = 0, br = -1;
+      boxes.forEach((bx, i) => {
+        if (bx.length < 2) return;
+        for (let c = 0; c < 3; c++) {
+          let lo = 255, hi = 0;
+          for (const q of bx) { if (q[c] < lo) lo = q[c]; if (q[c] > hi) hi = q[c]; }
+          if (hi - lo > br) { br = hi - lo; bi = i; bc = c; }
+        }
+      });
+      if (bi < 0 || br <= 0) break;
+      const bx = boxes[bi].sort((u, v) => u[bc] - v[bc]), m = bx.length >> 1;
+      boxes.splice(bi, 1, bx.slice(0, m), bx.slice(m));
+    }
+    return boxes.map((bx) => [0, 1, 2].map((c) => bx.reduce((s, q) => s + q[c], 0) / bx.length));
+  }
+  function paint(cv) {
+    const src = cv._src;
+    if (!src) return;
+    const ctx = cv.getContext("2d");
+    if (depth === "full") { ctx.putImageData(src, 0, 0); cv.dataset.depth = "full"; return; }
+    const { n, amp } = DEPTHS[depth], w = src.width, h = src.height;
+    const pal = palette(src.data, n), out = new ImageData(new Uint8ClampedArray(src.data), w, h), px = out.data;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4, t = (BAYER[(y & 3) * 4 + (x & 3)] / 16 - 0.5) * amp;
+      const r = px[i] + t, g = px[i + 1] + t, b = px[i + 2] + t;
+      let best = 0, bd = Infinity;
+      for (let k = 0; k < pal.length; k++) {
+        const c = pal[k], d = (r - c[0]) ** 2 + (g - c[1]) ** 2 + (b - c[2]) ** 2;
+        if (d < bd) { bd = d; best = k; }
+      }
+      px[i] = pal[best][0]; px[i + 1] = pal[best][1]; px[i + 2] = pal[best][2];
+    }
+    ctx.putImageData(out, 0, 0);
+    cv.dataset.depth = depth;
+  }
+  function capture(img, cv) {
+    const w = 80, h = Math.round(w * (cv.dataset.ratio || 1));
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext("2d");
     const s = Math.min(img.naturalWidth / w, img.naturalHeight / h);
     ctx.drawImage(img, (img.naturalWidth - w * s) / 2, (img.naturalHeight - h * s) / 2, w * s, h * s, 0, 0, w, h);
-    try {
-      const d = ctx.getImageData(0, 0, w, h), px = d.data;
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        const i = (y * w + x) * 4, t = BAYER[(y & 3) * 4 + (x & 3)] / 16 - 0.5;
-        for (let c = 0; c < 3; c++) px[i + c] = Math.max(0, Math.min(3, Math.round(px[i + c] / 85 + t))) * 85; /* 2 bits per channel */
-      }
-      ctx.putImageData(d, 0, 0);
-    } catch (e) { canvas.remove(); }
+    try { cv._src = ctx.getImageData(0, 0, w, h); paint(cv); } catch (e) { cv.remove(); }
   }
+  function setDepth(d) {
+    depth = d;
+    try { localStorage.setItem("bits", d); } catch (e) {}
+    $$("[data-bits]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.bits === d)));
+    $$(".art canvas").forEach(paint);
+  }
+  $$("[data-bits]").forEach((b) => b.addEventListener("click", () => setDepth(b.dataset.bits)));
+  $$("[data-bits]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.bits === depth)));
+
   /* Images load only once they are actually on screen, so they never count toward the first load. */
   const seen = "IntersectionObserver" in window
     ? new IntersectionObserver((entries) => entries.forEach((e) => {
@@ -66,12 +112,12 @@
         e.target.src = e.target.dataset.src; seen.unobserve(e.target);
       }), { rootMargin: "100px" })
     : { observe: (img) => { img.src = img.dataset.src; } };
-  function paintingItem(p, big) {
+  function paintingItem(p, i, big) {
     const cap = big
       ? `<strong>${esc(p.title)}</strong><br><span class="m">${esc(p.date)}, ${esc(p.medium)}</span>${p.story ? `<div class="st">${esc(p.story)}</div>` : ""}`
       : `<strong>${esc(p.title)}</strong><br><span class="m">${esc(p.date.split(" ").pop())}</span>`;
     return `<li id="${slug(p.title)}"><figure>
-      <button type="button" aria-label="${esc(p.title)}: show in full colour"><div class="frame">
+      <button type="button" data-view="${i}" aria-label="View ${esc(p.title)} in full"><div class="frame">
         <img data-src="${esc(p.image)}" draggable="false" alt="${esc(p.title)}, ${esc(p.medium)}, ${esc(p.date)}" decoding="async">
         <canvas data-ratio="${big ? 1.25 : 1}" aria-hidden="true"></canvas>
       </div></button>
@@ -79,28 +125,65 @@
   }
   $$("[data-paintings]").forEach((el) => {
     const big = el.dataset.paintings === "all";
-    el.innerHTML = (big ? PAINTINGS : PAINTINGS.filter((p) => p.featured)).map((p) => paintingItem(p, big)).join("");
+    const list = PAINTINGS.map((p, i) => [p, i]).filter(([p]) => big || p.featured);
+    el.innerHTML = list.map(([p, i]) => paintingItem(p, i, big)).join("");
     $$("li", el).forEach((li) => {
-      const img = $("img", li), cv = $("canvas", li), frame = $(".frame", li);
-      img.addEventListener("load", () => quantize(img, cv), { once: true });
+      const img = $("img", li), cv = $("canvas", li);
+      img.addEventListener("load", () => capture(img, cv), { once: true });
       img.addEventListener("error", () => cv.remove(), { once: true });
-      $("button", li).addEventListener("click", () => frame.classList.toggle("full"));
       seen.observe(img);
     });
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-view]");
+      if (b) openViewer(+b.dataset.view, list.map(([, i]) => i));
+    });
   });
+
+  /* Full view: the whole painting, uncropped, with its story. Arrow keys move between pieces. */
+  let viewer = null, order = [], at = 0;
+  function showAt(k) {
+    at = (k + order.length) % order.length;
+    const p = PAINTINGS[order[at]];
+    const img = $("img", viewer);
+    img.src = p.large || p.image; img.alt = `${p.title}, ${p.medium}, ${p.date}`;
+    $(".vt", viewer).textContent = p.title;
+    $(".vm", viewer).textContent = `${p.date}, ${p.medium}`;
+    $(".vs", viewer).textContent = p.story || "";
+    $(".vc", viewer).textContent = `${at + 1} of ${order.length}`;
+  }
+  function openViewer(i, ids) {
+    if (!viewer) {
+      viewer = document.createElement("dialog");
+      viewer.className = "viewer";
+      viewer.setAttribute("aria-label", "Painting");
+      viewer.innerHTML = `<div class="vbox">
+        <div class="vimg frame-guard"><img alt="" draggable="false"></div>
+        <div class="vbar">
+          <div><strong class="vt"></strong> <span class="vm"></span><div class="vs"></div></div>
+          <div class="vnav"><span class="vc"></span>
+            <button type="button" class="vprev" aria-label="Previous painting">←</button>
+            <button type="button" class="vnext" aria-label="Next painting">→</button>
+            <button type="button" class="vclose" aria-label="Close">✕</button></div>
+        </div></div>`;
+      document.body.appendChild(viewer);
+      $(".vprev", viewer).addEventListener("click", () => showAt(at - 1));
+      $(".vnext", viewer).addEventListener("click", () => showAt(at + 1));
+      $(".vclose", viewer).addEventListener("click", () => viewer.close());
+      viewer.addEventListener("click", (e) => { if (e.target === viewer) viewer.close(); });
+      viewer.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowLeft") showAt(at - 1);
+        if (e.key === "ArrowRight") showAt(at + 1);
+      });
+    }
+    order = ids; showAt(ids.indexOf(i));
+    if (!viewer.open) viewer.showModal();
+  }
+
   /* Discourage saving: no right-click menu, dragging or long-press save on paintings.
      The files themselves carry a baked-in watermark for anything that gets copied anyway. */
-  document.addEventListener("contextmenu", (e) => { if (e.target.closest && e.target.closest(".frame")) e.preventDefault(); });
-  document.addEventListener("dragstart", (e) => { if (e.target.closest && e.target.closest(".frame")) e.preventDefault(); });
-  $$("[data-bits]").forEach((b) => b.addEventListener("click", () => {
-    const full = b.dataset.bits === "full";
-    /* Discourage saving: no right-click menu, dragging or long-press save on paintings.
-     The files themselves carry a baked-in watermark for anything that gets copied anyway. */
-  document.addEventListener("contextmenu", (e) => { if (e.target.closest && e.target.closest(".frame")) e.preventDefault(); });
-  document.addEventListener("dragstart", (e) => { if (e.target.closest && e.target.closest(".frame")) e.preventDefault(); });
-  $$("[data-bits]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-    $$(".art .frame").forEach((f) => f.classList.toggle("full", full));
-  }));
+  const guarded = (t) => t.closest && t.closest(".frame, .frame-guard");
+  document.addEventListener("contextmenu", (e) => { if (guarded(e.target)) e.preventDefault(); });
+  document.addEventListener("dragstart", (e) => { if (guarded(e.target)) e.preventDefault(); });
 
   /* ── Terminal search ───────────────────────────────────── */
   const INDEX = [
@@ -180,7 +263,7 @@
       const f = Math.max(0, value / typical), pct = f * 100;
       $(".ring", li).style.setProperty("--deg", Math.min(360, Math.max(4, f * 360)).toFixed(1) + "deg");
       $(".ring b", li).textContent = label;
-      $(".pct", li).textContent = (pct < 1 ? pct.toFixed(1) : Math.round(pct)) + "%";
+      li.title = `${label}: ${pct < 1 ? pct.toFixed(1) : Math.round(pct)}% of a typical web page`;
     }
     function measure() {
       const nav = performance.getEntriesByType("navigation")[0];
