@@ -8,7 +8,9 @@
   const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   let PROJECTS = []; /* loaded from data/projects.json (edited with Pages CMS) */
   const PAINTINGS = window.PAINTINGS || [];
-  const AREAS = { ai: "AI performance", data: "Data", hardware: "Hardware", fun: "Just for fun" };
+  /* Areas are free text. Older entries may use the original short codes, so map those. */
+  const LEGACY_AREAS = { ai: "AI performance", data: "Data", hardware: "Hardware", fun: "Just for fun" };
+  const areaOf = (p) => { const a = String(p.area || "").trim(); return LEGACY_AREAS[a] || a || "Other"; };
 
   /* ── Theme ─────────────────────────────────────────────── */
   const root = document.documentElement;
@@ -33,7 +35,7 @@
     const meta = [p.year, p.status === "in-progress" ? "in progress" : ""].filter(Boolean).join(" · ");
     return `<div class="proj" id="${slug(p.name)}">
       <div class="n">${esc(p.name)}${meta ? ` <span>· ${esc(meta)}</span>` : ""}</div>
-      <div class="r${p.area === "ai" ? " ai" : ""}">${esc(p.result || AREAS[p.area] || "")}</div>
+      <div class="r${p.result ? " ai" : ""}">${esc(p.result || areaOf(p))}</div>
       <div class="s${clamp ? " clamp" : ""}">${paras(descOf(p))}</div>
       <div class="l">${links}<button type="button" class="ask" data-ask="${esc(p.name)}">Request more info</button></div>
       ${clamp ? `<button type="button" class="more" hidden aria-expanded="false">Show more</button>` : ""}
@@ -55,9 +57,11 @@
         });
         return;
       }
-      el.innerHTML = Object.keys(AREAS).map((a) => {
-        const items = PROJECTS.filter((p) => p.area === a);
-        return items.length ? `<h2 class="sec">${esc(AREAS[a])}</h2>${items.map((p) => projectRow(p, false)).join("")}` : "";
+      /* Groups appear in the order their area first shows up in projects.json. */
+      const order = [...new Set(PROJECTS.map(areaOf))];
+      el.innerHTML = order.map((a) => {
+        const items = PROJECTS.filter((p) => areaOf(p) === a);
+        return items.length ? `<h2 class="sec">${esc(a)}</h2>${items.map((p) => projectRow(p, false)).join("")}` : "";
       }).join("");
     });
   }
@@ -207,7 +211,7 @@
 
   /* ── Terminal search ───────────────────────────────────── */
   const indexOf = () => [
-    ...PROJECTS.map((p) => ({ k: "PROJECT", t: p.name, d: shortOf(descOf(p)), x: descOf(p) + " " + [AREAS[p.area], p.area, ...(p.tags || [])].join(" "), u: "projects.html#" + slug(p.name) })),
+    ...PROJECTS.map((p) => ({ k: "PROJECT", t: p.name, d: shortOf(descOf(p)), x: descOf(p) + " " + [areaOf(p), ...(p.tags || [])].join(" "), u: "projects.html#" + slug(p.name) })),
     ...PAINTINGS.map((p) => ({ k: "PAINTING", t: p.title, d: `${p.medium}, ${p.date}`, x: "art painting " + p.story, u: "paintings.html#" + slug(p.title) })),
     { k: "PAGE", t: "Home", d: "about me", x: "about bio", u: "index.html" },
     { k: "PAGE", t: "All projects", d: "everything I've built", x: "work code", u: "projects.html" },

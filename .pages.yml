@@ -18,16 +18,9 @@ content:
         required: true
       - name: area
         label: Area
-        description: Groups the project and colours its label.
-        type: select
+        description: Any category you like, e.g. AI performance or Robotics. Projects with the same area are grouped together, and groups appear in the order they first show up in this list. To rename a category, change it on each project that uses it.
+        type: string
         required: true
-        default: ai
-        options:
-          values:
-            - { value: ai, label: AI performance }
-            - { value: data, label: Data }
-            - { value: hardware, label: Hardware }
-            - { value: fun, label: Just for fun }
       - name: year
         label: Year
         type: number

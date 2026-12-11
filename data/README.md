@@ -15,7 +15,7 @@ The form is defined in `/.pages.yml`. You can also edit `projects.json` by hand.
 |------------|----------|--------------|
 | `name`     | yes      | Project name. |
 | `description` | yes | As long as you like. Blank lines start new paragraphs. The home page shows the first few lines with "Show more"; the projects page shows it all. |
-| `area`     | yes      | `ai`, `data`, `hardware` or `fun`. Groups the project and colours its label. |
+| `area`     | yes      | Any category name, e.g. `AI performance`. Projects with the same area are grouped together, in the order the areas first appear in the list. |
 | `year`     |          | e.g. `2025`. |
 | `status`   |          | `active`, `complete` or `in-progress`. |
 | `result`   |          | Short headline on the right, e.g. `p99 −62%`. |
