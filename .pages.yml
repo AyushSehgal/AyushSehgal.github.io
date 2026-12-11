@@ -1,0 +1,82 @@
+# Pages CMS (https://pagescms.org): sign in at app.pagescms.org with GitHub to edit
+# projects in a form. Each save is a commit to this repo, and GitHub Pages republishes.
+content:
+  - name: projects
+    label: Projects
+    type: file
+    path: data/projects.json
+    list: true
+    fields:
+      - name: name
+        label: Name
+        type: string
+        required: true
+      - name: summary
+        label: Summary
+        description: One line. Shown on cards and in search.
+        type: text
+        required: true
+        options:
+          maxlength: 220
+      - name: area
+        label: Area
+        description: Groups the project and colours its label.
+        type: select
+        required: true
+        default: ai
+        options:
+          values:
+            - { value: ai, label: AI performance }
+            - { value: data, label: Data }
+            - { value: hardware, label: Hardware }
+            - { value: fun, label: Just for fun }
+      - name: year
+        label: Year
+        type: number
+        options:
+          min: 2000
+          max: 2100
+      - name: status
+        label: Status
+        type: select
+        options:
+          values:
+            - { value: active, label: Active }
+            - { value: complete, label: Complete }
+            - { value: in-progress, label: In progress }
+      - name: result
+        label: Result
+        description: Short headline shown on the right, e.g. "p99 −62%" or "Manual → automatic".
+        type: string
+        options:
+          maxlength: 40
+      - name: featured
+        label: Show on the home page
+        type: boolean
+        default: false
+      - name: tags
+        label: Tags
+        description: Tools and topics, e.g. Python, CUDA.
+        type: string
+        list: true
+      - name: links
+        label: Links
+        type: object
+        list: true
+        fields:
+          - name: label
+            label: Label
+            description: e.g. GitHub, Write-up, Demo.
+            type: string
+            required: true
+          - name: url
+            label: URL
+            type: string
+            required: true
+            pattern:
+              regex: '^https?://'
+              message: Start the link with https://
+      - name: draft
+        label: Draft (hidden from the site)
+        type: boolean
+        default: false

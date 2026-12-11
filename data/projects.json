@@ -1,0 +1,99 @@
+[
+  {
+    "name": "Your inference project",
+    "summary": "What was slow, what you changed, and what it bought.",
+    "area": "ai",
+    "year": 2026,
+    "status": "complete",
+    "result": "p99 −x%",
+    "featured": true,
+    "tags": [
+      "vLLM",
+      "CUDA"
+    ],
+    "links": [
+      {
+        "label": "Write-up",
+        "url": "https://github.com/AyushSehgal/"
+      },
+      {
+        "label": "GitHub",
+        "url": "https://github.com/AyushSehgal/"
+      }
+    ],
+    "draft": true
+  },
+  {
+    "name": "PC / Server Build",
+    "summary": "A custom desktop that doubles as a home server for file storage, ML workloads and high-performance computing.",
+    "area": "hardware",
+    "year": null,
+    "status": "complete",
+    "result": "Home lab",
+    "featured": true,
+    "tags": [
+      "Hardware",
+      "NAS",
+      "Linux"
+    ],
+    "links": [],
+    "draft": false
+  },
+  {
+    "name": "F1 Data Analyzer",
+    "summary": "Scrapes live F1 standings and automates the championship maths I used to do by hand, with charts for drivers and constructors.",
+    "area": "data",
+    "year": null,
+    "status": "in-progress",
+    "result": "Manual → automatic",
+    "featured": true,
+    "tags": [
+      "Python",
+      "BeautifulSoup",
+      "Data viz"
+    ],
+    "links": [
+      {
+        "label": "GitHub",
+        "url": "https://github.com/AyushSehgal/f1_analysis"
+      }
+    ],
+    "draft": false
+  },
+  {
+    "name": "Expenses Calculator",
+    "summary": "Takes a bank statement PDF, categorises spending automatically and suggests better habits.",
+    "area": "data",
+    "year": null,
+    "status": "in-progress",
+    "result": "Manual → automatic",
+    "featured": true,
+    "tags": [
+      "Python",
+      "PDF parsing"
+    ],
+    "links": [
+      {
+        "label": "GitHub",
+        "url": "https://github.com/AyushSehgal/finance_summarizer"
+      }
+    ],
+    "draft": false
+  },
+  {
+    "name": "Spotify Calendar",
+    "summary": "Pulls your listening history through the Spotify API and lays it out as a calendar, to see how your taste changes over time.",
+    "area": "fun",
+    "year": null,
+    "status": "in-progress",
+    "result": "",
+    "featured": false,
+    "tags": [
+      "Python",
+      "Spotify API",
+      "OAuth"
+    ],
+    "links": [],
+    "draft": false
+  }
+]

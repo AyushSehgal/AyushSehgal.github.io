@@ -1,0 +1,40 @@
+# Site data
+
+## Projects: `projects.json`
+
+Edit these with **Pages CMS**, a form editor that saves straight to this repo:
+
+1. Go to https://app.pagescms.org and sign in with GitHub.
+2. Install the Pages CMS GitHub App on the account that owns this repo, when it asks.
+3. Open this repo, then **Projects**. Add or edit an entry, then save. Each save is a commit,
+   and GitHub Pages republishes the site a minute or so later.
+
+The form is defined in `/.pages.yml`. You can also edit `projects.json` by hand. Each project:
+
+| Field      | Required | What it does |
+|------------|----------|--------------|
+| `name`     | yes      | Project name. |
+| `summary`  | yes      | One line, shown on cards and in search. |
+| `area`     | yes      | `ai`, `data`, `hardware` or `fun`. Groups the project and colours its label. |
+| `year`     |          | e.g. `2025`. |
+| `status`   |          | `active`, `complete` or `in-progress`. |
+| `result`   |          | Short headline on the right, e.g. `p99 −62%`. |
+| `featured` |          | `true` also shows it on the home page. |
+| `tags`     |          | List of tools, e.g. `["Python", "CUDA"]`. |
+| `links`    |          | List of `{ "label": "GitHub", "url": "https://…" }`. |
+| `draft`    |          | `true` hides it everywhere. |
+
+## Paintings: `paintings.js`
+
+One line per piece. The format is described at the top of the file. Every painting needs a
+small watermarked copy in `images/paintings/` and, for the full view, a larger one in
+`images/paintings/large/`.
+
+## Testing locally
+
+The site reads `projects.json` with `fetch`, so open it through a local server rather than
+double-clicking `index.html`:
+
+    python3 -m http.server 8787
+
+then visit http://localhost:8787.

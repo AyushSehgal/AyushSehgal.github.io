@@ -43,7 +43,7 @@ kbd { font: 12px var(--mono); border: 1px solid #3a3f4b; border-radius: 4px; pad
 :root[data-theme="dark"] .theme-btn .sun { display: block; }
 
 /* Profile header */
-.profile { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 28px; padding: 40px 0 28px; border-bottom: 1px solid var(--line); }
+.profile { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 28px; padding: 40px 0 0; }
 .avatar { width: 96px; height: 96px; border-radius: 50%; background: var(--soft); flex: none; object-fit: cover; }
 .who { flex: 1 1 320px; min-width: 0; }
 .who h1 { margin: 0; font-size: 34px; }
@@ -146,7 +146,7 @@ footer.site .wrap { display: flex; flex-wrap: wrap; justify-content: space-betwe
 /* Affiliations, email, topics */
 .affil { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 6px 0 0; padding: 0; list-style: none; }
 .affil li { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; }
-.affil li img { height: 16px; width: auto; }
+.affil li img, .affil li svg { height: 16px; width: 16px; border-radius: 3px; flex: none; }
 .email { color: var(--ink); font-family: var(--mono); font-size: 14px; user-select: all; }
 .topics { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 16px; }
 .topics li { border-top: 2px solid var(--ink); padding-top: 10px; font-weight: 600; }
@@ -165,3 +165,13 @@ dialog.viewer::backdrop { background: rgb(10 12 16 / 0.8); }
 .vnav { display: flex; align-items: center; gap: 8px; }
 .vc { color: var(--muted); font-size: 14px; margin-right: 6px; font-variant-numeric: tabular-nums; }
 .vnav button { width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); color: var(--ink); font-size: 16px; cursor: pointer; }
+
+/* Speed band */
+section.speed { margin: 24px 0 0; padding: 16px 20px 14px; }
+.speed-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 16px; }
+.speed-head h2 { margin: 0; font-size: 16px; letter-spacing: 0; color: var(--ink); }
+.btn-sm { font: inherit; font-size: 14px; font-weight: 600; min-height: 40px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--soft); color: var(--ink); cursor: pointer; }
+.btn-sm:disabled { opacity: .6; cursor: progress; }
+section.speed .donuts { gap: 12px 24px; }
+.conn { margin: 10px 0 0; font-size: 14px; color: var(--body); font-variant-numeric: tabular-nums; }
+.conn[hidden] { display: none; }

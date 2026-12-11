@@ -6,7 +6,7 @@
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  const PROJECTS = (window.PROJECTS || []).filter((p) => !p.draft);
+  let PROJECTS = []; /* loaded from data/projects.json (edited with Pages CMS) */
   const PAINTINGS = window.PAINTINGS || [];
   const AREAS = { ai: "AI performance", data: "Data", hardware: "Hardware", fun: "Just for fun" };
 
@@ -34,13 +34,15 @@
       ${p.tags && p.tags.length ? `<div class="tags">${p.tags.map(esc).join(" · ")}</div>` : ""}
     </div>`;
   }
-  $$("[data-projects]").forEach((el) => {
-    if (el.dataset.projects === "featured") { el.innerHTML = PROJECTS.filter((p) => p.featured).map(projectRow).join(""); return; }
-    el.innerHTML = Object.keys(AREAS).map((a) => {
-      const items = PROJECTS.filter((p) => p.area === a);
-      return items.length ? `<h2 class="sec">${esc(AREAS[a])}</h2>${items.map(projectRow).join("")}` : "";
-    }).join("");
-  });
+  function renderProjects() {
+    $$("[data-projects]").forEach((el) => {
+      if (el.dataset.projects === "featured") { el.innerHTML = PROJECTS.filter((p) => p.featured).map(projectRow).join(""); return; }
+      el.innerHTML = Object.keys(AREAS).map((a) => {
+        const items = PROJECTS.filter((p) => p.area === a);
+        return items.length ? `<h2 class="sec">${esc(AREAS[a])}</h2>${items.map(projectRow).join("")}` : "";
+      }).join("");
+    });
+  }
 
   /* ── Paintings: shown at a reduced colour depth, hover for full colour, click to view whole ── */
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -186,7 +188,7 @@
   document.addEventListener("dragstart", (e) => { if (guarded(e.target)) e.preventDefault(); });
 
   /* ── Terminal search ───────────────────────────────────── */
-  const INDEX = [
+  const indexOf = () => [
     ...PROJECTS.map((p) => ({ k: "PROJECT", t: p.name, d: p.summary, x: [AREAS[p.area], p.area, ...(p.tags || [])].join(" "), u: "projects.html#" + slug(p.name) })),
     ...PAINTINGS.map((p) => ({ k: "PAINTING", t: p.title, d: `${p.medium}, ${p.date}`, x: "art painting " + p.story, u: "paintings.html#" + slug(p.title) })),
     { k: "PAGE", t: "Home", d: "about me", x: "about bio", u: "index.html" },
@@ -196,6 +198,8 @@
     { k: "PAGE", t: "GitHub", d: "github.com/AyushSehgal", x: "code repos", u: "https://github.com/AyushSehgal/" },
     { k: "PAGE", t: "LinkedIn", d: "linkedin.com/in/ayush-sehgal", x: "cv resume work", u: "https://www.linkedin.com/in/ayush-sehgal" }
   ];
+  let INDEX = indexOf();
+  const terms = [];
   function mountTerm(host, inDialog) {
     host.innerHTML = `<div class="term">
       <div class="bar"><span>~/ayush — search</span><span>${inDialog ? "esc to close" : "⌘K from anywhere"}</span></div>
@@ -229,9 +233,21 @@
       else if (e.key === "Escape" && !inDialog) { input.value = ""; sel = 0; draw(); }
     });
     draw();
+    terms.push(draw);
     return input;
   }
   $$("[data-term]").forEach((el) => mountTerm(el, false));
+
+  /* Projects arrive after the page is up; then fill the lists and the search. */
+  fetch("data/projects.json")
+    .then((r) => (r.ok ? r.json() : []))
+    .catch(() => [])
+    .then((list) => {
+      PROJECTS = (Array.isArray(list) ? list : []).filter((p) => p && p.name && !p.draft);
+      renderProjects();
+      INDEX = indexOf();
+      terms.forEach((d) => d());
+    });
   let dialog = null, dialogInput = null;
   function openFinder() {
     if (!dialog) {
@@ -251,19 +267,22 @@
     if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing)) { e.preventDefault(); openFinder(); }
   });
 
-  /* ── Speed donuts: real numbers from this visit ────────── */
+  /* ── Speed band: real numbers from this visit ──────────── */
   const speed = $("[data-speed]");
+  const fmtBytes = (b) => b < 1024 ? b + " B" : b < 1024 * 1024 ? Math.round(b / 1024) + " KB" : (b / 1048576).toFixed(1) + " MB";
+  const fmtMs = (ms) => ms < 1000 ? Math.round(ms) + " ms" : (ms / 1000).toFixed(1) + " s";
   if (speed && window.performance && performance.getEntriesByType) {
-    const TYPICAL = { size: 2652 * 1024, reqs: 71, load: 2500 }; /* HTTP Archive Web Almanac 2024 desktop medians; 2.5 s = Google's "good" LCP */
-    const fmtBytes = (b) => b < 1024 ? b + " B" : b < 1024 * 1024 ? Math.round(b / 1024) + " KB" : (b / 1048576).toFixed(1) + " MB";
-    const fmtMs = (ms) => ms < 1000 ? Math.round(ms) + " ms" : (ms / 1000).toFixed(1) + " s";
-    function fill(key, value, label, typical) {
+    /* What each ring is measured against. Size and requests: HTTP Archive Web Almanac 2024 desktop
+       medians. Load: Google's 2.5 s "good" LCP line. First paint: 1.8 s "good" FCP. Server: 0.8 s "good" TTFB. */
+    const TYPICAL = { size: 2652 * 1024, reqs: 71, load: 2500, fcp: 1800, ttfb: 800 };
+    const WHAT = { size: "of a typical page's size", reqs: "of a typical page's requests", load: "of Google's 2.5 s good-load line", fcp: "of Google's 1.8 s good first-paint line", ttfb: "of Google's 0.8 s good server-response line" };
+    function fill(key, value, label) {
       const li = $(`[data-metric="${key}"]`, speed);
       if (!li) return;
-      const f = Math.max(0, value / typical), pct = f * 100;
+      const f = Math.max(0, value / TYPICAL[key]), pct = f * 100;
       $(".ring", li).style.setProperty("--deg", Math.min(360, Math.max(4, f * 360)).toFixed(1) + "deg");
       $(".ring b", li).textContent = label;
-      li.title = `${label}: ${pct < 1 ? pct.toFixed(1) : Math.round(pct)}% of a typical web page`;
+      li.title = `${label}: ${pct < 1 ? pct.toFixed(1) : Math.round(pct)}% ${WHAT[key]}`;
     }
     function measure() {
       const nav = performance.getEntriesByType("navigation")[0];
@@ -271,10 +290,61 @@
       if (!nav) return;
       const size = [nav, ...res].reduce((s, e) => s + (e.transferSize || e.encodedBodySize || 0), 0);
       const load = (nav.loadEventStart || performance.now()) - nav.startTime;
-      if (size > 0) fill("size", size, fmtBytes(size), TYPICAL.size);
-      fill("reqs", res.length + 1, String(res.length + 1), TYPICAL.reqs);
-      fill("load", load, fmtMs(load), TYPICAL.load);
+      const paint = performance.getEntriesByType("paint").find((e) => e.name === "first-contentful-paint");
+      if (size > 0) fill("size", size, fmtBytes(size));
+      fill("reqs", res.length + 1, String(res.length + 1));
+      fill("load", load, fmtMs(load));
+      if (paint) fill("fcp", paint.startTime, fmtMs(paint.startTime));
+      if (nav.responseStart > 0) fill("ttfb", nav.responseStart - nav.startTime, fmtMs(nav.responseStart - nav.startTime));
     }
     document.readyState === "complete" ? setTimeout(measure, 0) : addEventListener("load", () => setTimeout(measure, 0));
+
+    /* The browser's own estimate of the visitor's connection (Chrome, Edge and other Chromium browsers). */
+    const conn = navigator.connection, connEl = $("[data-conn]", speed);
+    if (conn && connEl && (conn.downlink || conn.rtt)) {
+      const show = () => {
+        const parts = [conn.effectiveType && conn.effectiveType.toUpperCase(), conn.downlink && `about ${conn.downlink} Mbps`, conn.rtt && `${conn.rtt} ms round trip`].filter(Boolean);
+        connEl.textContent = "Your connection, as your browser estimates it: " + parts.join(" · ");
+        connEl.hidden = false;
+      };
+      show();
+      conn.addEventListener && conn.addEventListener("change", show);
+    }
+
+    /* Speed test: only runs when asked. Latency = median of 5 tiny requests; download = a 2 MB file. */
+    const btn = $("[data-speedtest]", speed), out = $("[data-test-out]", speed);
+    if (btn && out && window.fetch) btn.addEventListener("click", async () => {
+      const url = "assets/speedtest.bin";
+      btn.disabled = true; out.hidden = false;
+      try {
+        out.textContent = "Measuring latency…";
+        const pings = [];
+        for (let i = 0; i < 5; i++) {
+          const t = performance.now();
+          await fetch(`assets/ping.txt?${Date.now()}-${i}`, { cache: "no-store" }).then((r) => r.text());
+          pings.push(performance.now() - t);
+        }
+        pings.sort((x, y) => x - y);
+        const latency = pings[2];
+        out.textContent = `Latency ${fmtMs(latency)} · downloading 2 MB…`;
+        const t0 = performance.now();
+        const r = await fetch(`${url}?t=${Date.now()}`, { cache: "no-store" });
+        const reader = r.body.getReader();
+        let got = 0, tFirst = 0;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (!tFirst) tFirst = performance.now();
+          got += value.length;
+          out.textContent = `Latency ${fmtMs(latency)} · downloading… ${Math.round(got / 20971.52)}%`;
+        }
+        const secs = Math.max(0.001, (performance.now() - (tFirst || t0)) / 1000);
+        const mbps = (got * 8) / secs / 1e6;
+        out.textContent = `Your speed test: ${mbps >= 100 ? Math.round(mbps) : mbps.toFixed(1)} Mbps download · ${fmtMs(latency)} latency (to this site's server).`;
+      } catch (e) {
+        out.textContent = "The speed test couldn't finish. Check your connection and try again.";
+      }
+      btn.disabled = false; btn.textContent = "Run it again";
+    });
   }
 })();
