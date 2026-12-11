@@ -1,15 +1,19 @@
 [
   {
-    "name": "Your inference project",
-    "description": "What was slow, what you changed, and what it bought.",
-    "area": "AI performance",
+    "name": "Kitty in the Loop: Speeding up RL Rollouts with a 2-bit KV Cache",
+    "description": "Today (or at least when I wrote this), most LLMs you interact with (maybe even all of them) have used some sort of RL post-training. The concept was invented by Open AI and they discovered it helps LLMs be better at instruction following. Eventually, we discovered they make models better at reasoning as well. In a typical RL post-training pipeline, an LLM has to generate outputs that are scored using a reward model telling the model how to adjust its responses. In that pipeline, the rollout generation step takes roughly 73% of the total loop time. This project optimizes that bottleneck via low-bit quantization and faster decoding methods. We achieve 6x more KV cache capacity allowing for more rollouts at BF16 speeds without degrading accuracy. It incorporates these modules into the open source library NemoRL (currently in progress). ",
+    "area": "AI Performance",
     "year": 2026,
-    "status": "complete",
-    "result": "p99 −x%",
+    "status": "active",
+    "result": "6x KV Cache Capacity at BF16 Speeds",
     "featured": true,
     "tags": [
       "vLLM",
-      "CUDA"
+      "CUDA",
+      "NemoRL",
+      "Post Training",
+      "Inference",
+      "Triton"
     ],
     "links": [
       {
@@ -27,7 +31,6 @@
     "name": "PC / Server Build",
     "description": "After spending many years watching Linus Tech Tips videos and bitwit on Youtube, I finally made the decision to build my own desktop computer. This was a great project, I learned the ins and outs of how to set up a computer and built mine as a gaming device as well as a NAS-like server to store all my files and to use as a power machine to run large programs and to fund my interests in ML and high-performance computing.",
     "area": "Hardware",
-    "year": null,
     "status": "complete",
     "result": "Home lab",
     "featured": true,
@@ -36,14 +39,12 @@
       "NAS",
       "Linux"
     ],
-    "links": [],
     "draft": false
   },
   {
     "name": "F1 Data Analyzer",
     "description": "This passion project came as a result of my anticipation of the 2023 F1 season, I wanted a way to figure out who has the chance of clinching the championship and to see how a driver's season has been going with easily producible data. I found myself doing the same calculations throughout the season so this tool helped me automate that process in a fun and easy-to-view way. I build this primarily in python as a script and use web-scraping libraries like bs4 to scrape latest data off of the F1 website.",
     "area": "Data",
-    "year": null,
     "status": "in-progress",
     "result": "Manual → automatic",
     "featured": true,
@@ -64,7 +65,6 @@
     "name": "Expenses Calculator",
     "description": "This is a python app that takes a bank statement pdf as input and outputs a data about spending categories and suggests more effective spending habits. I use an app for this but I needed better control over it and it was taking too long to manually tag each expense or to manually read through these bank statements so this tool makes my life easier as it automates that and reads the pdf for me.",
     "area": "Data",
-    "year": null,
     "status": "in-progress",
     "result": "Manual → automatic",
     "featured": true,
@@ -84,16 +84,13 @@
     "name": "Spotify Calendar",
     "description": "This project involves using the Spotify Web API to display a history of listening patterns in a calendar-like format. The API is being used here with OAuth to get user-specific data to be displayed. I started this project primarily to learn the Spotify API and also for myself and my friends to see how our music tastes have grown with us.",
     "area": "Just for fun",
-    "year": null,
     "status": "in-progress",
-    "result": "",
     "featured": false,
     "tags": [
       "Python",
       "Spotify API",
       "OAuth"
     ],
-    "links": [],
     "draft": false
   }
 ]
