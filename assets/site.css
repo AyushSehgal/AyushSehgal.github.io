@@ -197,3 +197,12 @@ dialog.ask-dlg::backdrop { background: rgb(10 12 16 / 0.55); }
 .proj .l { flex-wrap: wrap; align-items: center; }
 .btn-sm { font: inherit; font-size: 14px; font-weight: 600; min-height: 40px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--soft); color: var(--ink); cursor: pointer; }
 .btn-sm:hover { border-color: var(--muted); }
+
+/* Project descriptions: full on the projects page, first lines on home */
+.proj .s p { margin: 0 0 8px; }
+.proj .s p:last-child { margin-bottom: 0; }
+.proj .s.clamp:not(.open) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.proj .s.clamp:not(.open) p { display: inline; }
+.proj .s.clamp:not(.open) p + p::before { content: " "; }
+.proj .more { grid-column: 1; justify-self: start; font: inherit; font-size: 13px; font-weight: 600; color: var(--link); background: none; border: 0; padding: 2px 0; cursor: pointer; }
+.proj .more[hidden] { display: none; }

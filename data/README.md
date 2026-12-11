@@ -14,7 +14,7 @@ The form is defined in `/.pages.yml`. You can also edit `projects.json` by hand.
 | Field      | Required | What it does |
 |------------|----------|--------------|
 | `name`     | yes      | Project name. |
-| `summary`  | yes      | One line, shown on cards and in search. |
+| `description` | yes | As long as you like. Blank lines start new paragraphs. The home page shows the first few lines with "Show more"; the projects page shows it all. |
 | `area`     | yes      | `ai`, `data`, `hardware` or `fun`. Groups the project and colours its label. |
 | `year`     |          | e.g. `2025`. |
 | `status`   |          | `active`, `complete` or `in-progress`. |

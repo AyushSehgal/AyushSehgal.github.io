@@ -23,23 +23,41 @@
   });
 
   /* ── Projects ──────────────────────────────────────────── */
-  function projectRow(p) {
+  /* Full description: blank lines become paragraphs. Older entries may still use "summary". */
+  const descOf = (p) => String(p.description || p.summary || "").trim();
+  const paras = (t) => t.split(/\n\s*\n/).map((x) => `<p>${esc(x.trim()).replace(/\n/g, "<br>")}</p>`).join("");
+  /* A short version for search results: the first sentence, cut to about 140 characters. */
+  const shortOf = (t) => { const f = (t.split(/(?<=[.!?])\s/)[0] || t).replace(/\s+/g, " "); return f.length > 140 ? f.slice(0, 137).trimEnd() + "…" : f; };
+  function projectRow(p, clamp) {
     const links = (p.links || []).map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join("");
     const meta = [p.year, p.status === "in-progress" ? "in progress" : ""].filter(Boolean).join(" · ");
     return `<div class="proj" id="${slug(p.name)}">
       <div class="n">${esc(p.name)}${meta ? ` <span>· ${esc(meta)}</span>` : ""}</div>
       <div class="r${p.area === "ai" ? " ai" : ""}">${esc(p.result || AREAS[p.area] || "")}</div>
-      <div class="s">${esc(p.summary)}</div>
+      <div class="s${clamp ? " clamp" : ""}">${paras(descOf(p))}</div>
       <div class="l">${links}<button type="button" class="ask" data-ask="${esc(p.name)}">Request more info</button></div>
+      ${clamp ? `<button type="button" class="more" hidden aria-expanded="false">Show more</button>` : ""}
       ${p.tags && p.tags.length ? `<div class="tags">${p.tags.map(esc).join(" · ")}</div>` : ""}
     </div>`;
   }
   function renderProjects() {
     $$("[data-projects]").forEach((el) => {
-      if (el.dataset.projects === "featured") { el.innerHTML = PROJECTS.filter((p) => p.featured).map(projectRow).join(""); return; }
+      if (el.dataset.projects === "featured") {
+        el.innerHTML = PROJECTS.filter((p) => p.featured).map((p) => projectRow(p, true)).join("");
+        $$(".proj", el).forEach((row) => {
+          const box = $(".s", row), more = $(".more", row);
+          if (box.scrollHeight > box.clientHeight + 2) more.hidden = false;
+          more.addEventListener("click", () => {
+            const open = box.classList.toggle("open");
+            more.textContent = open ? "Show less" : "Show more";
+            more.setAttribute("aria-expanded", String(open));
+          });
+        });
+        return;
+      }
       el.innerHTML = Object.keys(AREAS).map((a) => {
         const items = PROJECTS.filter((p) => p.area === a);
-        return items.length ? `<h2 class="sec">${esc(AREAS[a])}</h2>${items.map(projectRow).join("")}` : "";
+        return items.length ? `<h2 class="sec">${esc(AREAS[a])}</h2>${items.map((p) => projectRow(p, false)).join("")}` : "";
       }).join("");
     });
   }
@@ -189,7 +207,7 @@
 
   /* ── Terminal search ───────────────────────────────────── */
   const indexOf = () => [
-    ...PROJECTS.map((p) => ({ k: "PROJECT", t: p.name, d: p.summary, x: [AREAS[p.area], p.area, ...(p.tags || [])].join(" "), u: "projects.html#" + slug(p.name) })),
+    ...PROJECTS.map((p) => ({ k: "PROJECT", t: p.name, d: shortOf(descOf(p)), x: descOf(p) + " " + [AREAS[p.area], p.area, ...(p.tags || [])].join(" "), u: "projects.html#" + slug(p.name) })),
     ...PAINTINGS.map((p) => ({ k: "PAINTING", t: p.title, d: `${p.medium}, ${p.date}`, x: "art painting " + p.story, u: "paintings.html#" + slug(p.title) })),
     { k: "PAGE", t: "Home", d: "about me", x: "about bio", u: "index.html" },
     { k: "PAGE", t: "All projects", d: "everything I've built", x: "work code", u: "projects.html" },

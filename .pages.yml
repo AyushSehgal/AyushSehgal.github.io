@@ -11,13 +11,11 @@ content:
         label: Name
         type: string
         required: true
-      - name: summary
-        label: Summary
-        description: One line. Shown on cards and in search.
+      - name: description
+        label: Description
+        description: Describe it as fully as you like. Leave a blank line between paragraphs. The home page shows the first few lines with a "Show more" link; the projects page shows all of it.
         type: text
         required: true
-        options:
-          maxlength: 220
       - name: area
         label: Area
         description: Groups the project and colours its label.
