@@ -45,6 +45,61 @@
       ${p.tags && p.tags.length ? `<div class="tags">${p.tags.map(esc).join(" · ")}</div>` : ""}
     </div>`;
   }
+  /* While scrolling the projects page, the top breadcrumb and the topic links show which
+     section you're in: ~ / ayush / projects / data. */
+  let onScrollFollow = null;
+  function followSections(el) {
+    const crumbs = $(".crumbs"), links = $$(".jump a", el), secs = $$("section.area", el);
+    if (!crumbs || !secs.length) return;
+    let tail = $(".crumb-area", crumbs);
+    if (!tail) {
+      crumbs.insertAdjacentHTML("beforeend", '<span class="sep crumb-sep" hidden>/</span><a class="crumb-area" hidden></a>');
+      tail = $(".crumb-area", crumbs);
+    }
+    const sep = $(".crumb-sep", crumbs);
+    let pinned = null;
+    const show = (cur) => {
+      links.forEach((a) => a.toggleAttribute("aria-current", !!cur && a.dataset.area === cur.dataset.area));
+      tail.hidden = !cur;
+      sep.hidden = !cur;
+      if (cur) { tail.textContent = cur.dataset.area.toLowerCase(); tail.href = "#" + cur.id; }
+    };
+    /* The current section is the last one whose heading has reached the top; at the very bottom
+       of the page it's the last section, even if it's too short to reach the top. */
+    const pick = () => {
+      if (pinned) return show(pinned);
+      const atBottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+      let cur = null;
+      secs.forEach((x) => { if (x.getBoundingClientRect().top <= 120) cur = x; });
+      show(atBottom && scrollY > 0 ? secs[secs.length - 1] : cur);
+    };
+    /* A clicked topic stays highlighted until the reader scrolls on their own. */
+    links.forEach((a) => a.addEventListener("click", () => {
+      pinned = document.getElementById(a.getAttribute("href").slice(1));
+      show(pinned);
+      const release = () => { pinned = null; };
+      setTimeout(() => {
+        addEventListener("wheel", release, { once: true, passive: true });
+        addEventListener("touchmove", release, { once: true, passive: true });
+        addEventListener("keydown", release, { once: true });
+      }, 50);
+    }));
+    /* Any jump to a section (a link, the back button, a shared #link) updates the highlight. */
+    addEventListener("hashchange", () => {
+      const t = document.getElementById(location.hash.slice(1));
+      pinned = t && secs.includes(t) ? t : null;
+      pick();
+    });
+    if (onScrollFollow) removeEventListener("scroll", onScrollFollow);
+    let ticking = false;
+    onScrollFollow = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => { ticking = false; pick(); });
+    };
+    addEventListener("scroll", onScrollFollow, { passive: true });
+    pick();
+  }
   function renderProjects() {
     $$("[data-projects]").forEach((el) => {
       if (el.dataset.projects === "featured") {
@@ -62,10 +117,18 @@
       }
       /* Groups appear in the order their area first shows up in projects.json. */
       const order = [...new Set(PROJECTS.map(areaOf))];
-      el.innerHTML = order.map((a) => {
+      const id = (a) => "area-" + (slug(a) || "other");
+      /* Topic links to jump to each section; they stay at the top while you scroll. */
+      const jump = order.length > 1 ? `<nav class="jump" aria-label="Project topics">${order.map((a) => {
+        const n = PROJECTS.filter((p) => areaOf(p) === a).length;
+        return `<a href="#${id(a)}" data-area="${esc(a)}">${esc(a)} <span>${n}</span></a>`;
+      }).join("")}</nav>` : "";
+      el.innerHTML = jump + order.map((a) => {
         const items = PROJECTS.filter((p) => areaOf(p) === a);
-        return items.length ? `<h2 class="sec">${esc(a)}</h2>${items.map((p) => projectRow(p, false)).join("")}` : "";
+        return items.length ? `<section class="area" id="${id(a)}" data-area="${esc(a)}"><h2 class="sec">${esc(a)}</h2>${items.map((p) => projectRow(p, false)).join("")}</section>` : "";
       }).join("");
+      followSections(el);
+      if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
     });
   }
 
