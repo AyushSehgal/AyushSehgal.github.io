@@ -27,7 +27,20 @@
   /* ── Projects ──────────────────────────────────────────── */
   /* Full description: blank lines become paragraphs. Older entries may still use "summary". */
   const descOf = (p) => String(p.description || p.summary || "").trim();
-  const paras = (t) => t.split(/\n\s*\n/).map((x) => `<p>${esc(x.trim()).replace(/\n/g, "<br>")}</p>`).join("");
+  /* Web addresses in a description become links. Punctuation right after an address (a full stop,
+     a closing bracket that has no opening bracket in the address) is left outside the link. */
+  const linkify = (html) => html.replace(/https?:\/\/[^\s<]+/g, (m) => {
+    let url = m, tail = "";
+    for (;;) {
+      if (/&(quot|#39|gt|lt);$/.test(url)) { const e = url.match(/&(quot|#39|gt|lt);$/)[0]; tail = e + tail; url = url.slice(0, -e.length); continue; }
+      const last = url.slice(-1);
+      if (/[.,;:!?'"]/.test(last)) { tail = last + tail; url = url.slice(0, -1); continue; }
+      if (last === ")" && (url.match(/\(/g) || []).length < (url.match(/\)/g) || []).length) { tail = last + tail; url = url.slice(0, -1); continue; }
+      break;
+    }
+    return `<a href="${url}" target="_blank" rel="noopener">${url}</a>${tail}`;
+  });
+  const paras = (t) => t.split(/\n\s*\n/).map((x) => `<p>${linkify(esc(x.trim())).replace(/\n/g, "<br>")}</p>`).join("");
   /* A short version for search results: the first sentence, cut to about 140 characters. */
   const shortOf = (t) => { const f = (t.split(/(?<=[.!?])\s/)[0] || t).replace(/\s+/g, " "); return f.length > 140 ? f.slice(0, 137).trimEnd() + "…" : f; };
   function projectRow(p, clamp) {

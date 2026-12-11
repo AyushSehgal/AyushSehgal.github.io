@@ -229,3 +229,4 @@ dialog.pdf-dlg::backdrop { background: rgb(10 12 16 / 0.7); }
 section.area { scroll-margin-top: 72px; }
 .crumbs .crumb-area { color: var(--muted); font-weight: 400; }
 .crumbs [hidden] { display: none; }
+.proj .s a { overflow-wrap: anywhere; }
