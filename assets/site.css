@@ -306,3 +306,33 @@ dialog.shell { margin-top: 6vh; max-height: 88vh; overflow: auto; }
   .crumbs { padding-right: 0; padding-left: 44px; }
   .theme-btn { right: auto; left: 16px; top: 10px; width: 34px; height: 34px; border-radius: 8px; }
 }
+
+/* Home hero: one grid so the contact icons can sit above "What I work on" on wide screens.
+   Wide:   photo | name + affiliations | contact icons
+           intro (spans)               | what I work on
+   Narrow: photo | name, affiliations, contact icons; then intro; then topics. */
+.hero { display: grid; grid-template-columns: 96px minmax(0, 1fr); grid-template-areas: "photo who" "photo links" "lede lede" "work work"; column-gap: 28px; padding-top: 40px; }
+.hero .avatar { grid-area: photo; }
+.hero .who { grid-area: who; align-self: end; }
+.hero .links { grid-area: links; align-self: start; }
+.hero .lede { grid-area: lede; margin-top: 28px; }
+.hero .work { grid-area: work; margin-top: 28px; }
+.hero .work h2 { font-size: 21px; margin: 12px 0 8px; }
+.hero + main { padding-top: 0; }
+@media (min-width: 860px) {
+  .hero { grid-template-columns: 96px minmax(0, 1fr) 310px; grid-template-areas: "photo who side-top" "lede lede work"; column-gap: 28px; }
+  .hero .avatar { align-self: center; }
+  .hero .who { align-self: center; }
+  .hero .links { grid-area: side-top; align-self: center; margin: 0; padding-left: 28px; border-left: 1px solid var(--line); min-height: 96px; align-content: center; }
+  .hero .lede { margin-top: 32px; padding-right: 20px; }
+  .hero .work { margin-top: 0; padding: 32px 0 0 28px; border-left: 1px solid var(--line); }
+  .hero .work h2 { margin: 0 0 10px; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--muted); }
+  .hero .topics { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .hero .topics li { border-top: 0; border-bottom: 1px solid var(--line); padding: 9px 0; }
+  .hero .topics li:last-child { border-bottom: 0; }
+}
+@media (max-width: 600px) {
+  .hero { grid-template-columns: 76px minmax(0, 1fr); column-gap: 16px; padding-top: 24px; }
+  .hero .avatar { width: 76px; height: 76px; align-self: start; }
+  .hero .who h1 { font-size: 26px; }
+}
