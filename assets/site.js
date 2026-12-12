@@ -389,7 +389,12 @@
           if (c === "help") el.innerHTML = head + `<div class="help">${COMMANDS.map((x) =>
             `<div><span class="hc">${x.c === "find" ? "find &lt;words&gt;" : x.c}</span><span class="hd">${esc(x.d)}</span></div>`).join("")}
             <div class="hint"># shortcuts: ⌘K or / opens this, ⌘S runs stats, esc closes</div></div>`;
-          else if (c === "stats") el.innerHTML = head + statsBlock();
+          else if (c === "stats") {
+            const hadRows = !!$(".stat-rows", el);
+            if (!hadRows) el.innerHTML = head + `<div class="hint">measuring…</div>`;
+            else $(".stat-rows", el).classList.add("busy");
+            statsBlock().then((html) => { el.innerHTML = head + html; el.scrollIntoView({ block: "nearest" }); });
+          }
           else if (c === "speedtest") {
             el.innerHTML = head;
             const box = document.createElement("div"); box.className = "st-out"; el.appendChild(box);
@@ -553,27 +558,53 @@
 
   /* ── % stats: this page's speed, printed like a benchmark ─────────────────
      Size and requests are compared with the HTTP Archive Web Almanac 2024 desktop medians;
-     first paint, load and server with Google's "good" lines (1.8 s, 2.5 s, 0.8 s). */
+     server and reload with Google's "good" lines (0.8 s, 2.5 s); latency with the 100 ms
+     "feels instant" line. */
   const fmtBytes = (b) => b < 1024 ? b + " B" : b < 1024 * 1024 ? Math.round(b / 1024) + " KB" : (b / 1048576).toFixed(1) + " MB";
-  const fmtMs = (ms) => ms < 1000 ? Math.round(ms) + " ms" : (ms / 1000).toFixed(1) + " s";
+  const fmtMs = (ms) => ms < 10 ? ms.toFixed(1) + " ms" : ms < 1000 ? Math.round(ms) + " ms" : (ms / 1000).toFixed(1) + " s";
+  /* Every line is a fresh measurement each time stats runs: the three timings are live checks
+     against the server, and size and requests count everything this visit has downloaded so far,
+     including those checks (the 2 MB speed-test file is left out). */
   const STATS = [
-    { k: "size", label: "size", typical: 2652 * 1024, vs: "of a typical page", fmt: fmtBytes,
-      why: "Everything this page downloaded to show you: the HTML, styles, scripts and images. A typical web page downloads about 2.6 MB." },
-    { k: "reqs", label: "requests", typical: 71, vs: "of a typical page", fmt: String,
-      why: "How many separate files your browser had to fetch. Each one is a round trip, so fewer is faster. A typical page makes about 71." },
-    { k: "fcp", label: "first paint", typical: 1800, vs: "of the 1.8 s line", fmt: fmtMs,
-      why: "How long until anything first appeared on your screen. Google counts under 1.8 seconds as good." },
-    { k: "load", label: "load", typical: 2500, vs: "of the 2.5 s line", fmt: fmtMs,
-      why: "How long until the page and everything it needs finished loading. Google's line for a good load is 2.5 seconds." },
-    { k: "ttfb", label: "server", typical: 800, vs: "of the 0.8 s line", fmt: fmtMs,
-      why: "How long the server took to start answering after your browser asked (time to first byte). Under 0.8 seconds is good." }
+    { k: "size", label: "size", typical: 2652 * 1024, vs: "of a typical page", fmt: fmtBytes, grow: true,
+      why: "Everything downloaded during this visit so far: the page, styles, scripts, images, and the small checks each stats run makes. A typical web page downloads about 2.6 MB just to load." },
+    { k: "reqs", label: "requests", typical: 71, vs: "of a typical page", fmt: String, grow: true,
+      why: "How many separate files your browser has fetched during this visit, including each stats run's checks. A typical page makes about 71 just to load." },
+    { k: "lat", label: "latency", typical: 100, vs: "of the 100 ms line", fmt: fmtMs,
+      why: "How long a tiny request takes to reach this site's server and come back, measured just now (the middle of 3 tries). Under 100 ms feels instant." },
+    { k: "srv", label: "server", typical: 800, vs: "of the 0.8 s line", fmt: fmtMs,
+      why: "How long the server takes to start answering a fresh request for this page, measured just now (time to first byte). Under 0.8 seconds is good." },
+    { k: "rel", label: "reload", typical: 2500, vs: "of the 2.5 s line", fmt: fmtMs,
+      why: "How long it takes right now to download this page's own files again, fresh from the server. Google's line for a good load is 2.5 seconds." }
   ];
+  /* Live checks: a few tiny requests and a fresh download of this page's own files. */
+  async function liveChecks() {
+    const now = () => performance.now(), tag = () => "probe=" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+    const pings = [];
+    for (let i = 0; i < 3; i++) {
+      const t = now();
+      await fetch(`assets/ping.txt?${tag()}`, { cache: "no-store" }).then((r) => r.text());
+      pings.push(now() - t);
+    }
+    pings.sort((a, b) => a - b);
+    const page = new URL(location.pathname || "/", location.href);
+    page.search = tag();
+    const t0 = now();
+    await fetch(page.href, { cache: "no-store" }).then((r) => r.text());
+    const tPage = now() - t0;
+    const e = performance.getEntriesByName(page.href).pop();
+    const srv = e && e.responseStart > 0 ? e.responseStart - (e.requestStart || e.startTime) : tPage;
+    const files = [page.pathname, "assets/site.css", "assets/site.js", "data/projects.json"].map((u) => `${u}?${tag()}`);
+    const t1 = now();
+    await Promise.all(files.map((u) => fetch(u, { cache: "no-store" }).then((r) => r.arrayBuffer())));
+    return { lat: pings[1], srv, rel: now() - t1 };
+  }
   function measure() {
     const out = {};
     if (!window.performance || !performance.getEntriesByType) return out;
     const nav = performance.getEntriesByType("navigation")[0];
     if (!nav) return out;
-    const res = performance.getEntriesByType("resource").filter((e) => !/speedtest\.bin|ping\.txt/.test(e.name));
+    const res = performance.getEntriesByType("resource").filter((e) => !/speedtest\.bin/.test(e.name));
     const size = [nav, ...res].reduce((s, e) => s + (e.transferSize || e.encodedBodySize || 0), 0);
     if (size > 0) out.size = size;
     out.reqs = res.length + 1;
@@ -586,15 +617,17 @@
   const bar = (f) => { const n = Math.max(0, Math.min(10, Math.round(f * 10))); return "▓".repeat(n) + "░".repeat(10 - n); };
   const pctOf = (f) => { const p = f * 100; return p < 1 ? "<1%" : Math.round(p) + "%"; };
 
-  /* Measured fresh on every run. Size and requests keep growing as you scroll and paintings load,
-     so a rerun shows what changed since the last one; the timings are fixed when the page loads. */
+  /* Each run shows how every line moved since the previous run. */
   let lastStats = null;
-  function statsBlock() {
-    const m = measure(), prev = lastStats;
+  async function statsBlock() {
+    const live = await liveChecks().catch(() => ({}));
+    const m = Object.assign(measure(), live), prev = lastStats;
     const delta = (s) => {
-      if (!prev || prev[s.k] == null || (s.k !== "size" && s.k !== "reqs")) return "";
+      if (!prev || prev[s.k] == null) return "";
       const d = m[s.k] - prev[s.k];
-      return d > 0 ? ` <span class="sd">+${esc(s.fmt(d))}</span>` : "";
+      if (s.grow) return d > 0 ? ` <span class="sd">+${esc(s.fmt(d))}</span>` : "";
+      if (Math.abs(d) < 0.05) return ` <span class="sd">±0 ms</span>`;
+      return ` <span class="${d < 0 ? "sd" : "su"}">${d < 0 ? "↓" : "↑"}${esc(fmtMs(Math.abs(d)))}</span>`;
     };
     const rows = STATS.filter((s) => m[s.k] != null).map((s) => {
       const f = m[s.k] / s.typical;
@@ -606,7 +639,7 @@
     lastStats = m;
     const at = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
     return `<ul class="stat-rows">${rows}</ul>
-      <div class="hint"># measured at ${esc(at)} · size and requests grow as you scroll and images load; the timings are from page load</div>
+      <div class="hint"># measured at ${esc(at)}${m.fcp != null ? ` · when the page first loaded: first paint ${esc(fmtMs(m.fcp))}, load ${esc(fmtMs(m.load))}` : ""}</div>
       <div class="hint"># click a line to see what it measures · type speedtest to test your connection</div>`;
   }
 
