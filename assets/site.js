@@ -295,7 +295,6 @@
     { k: "PAGE", t: "Home", d: "about me", x: "about bio", u: "index.html" },
     { k: "PAGE", t: "All projects", d: "everything I've built", x: "work code", u: "projects.html" },
     { k: "PAGE", t: "All paintings", d: "every piece, with its story", x: "art gallery", u: "paintings.html" },
-    { k: "PAGE", t: "Teaching", d: "math, CS and drums tutoring", x: "teach tutor book class drums", u: "teaching.html" },
     { k: "PAGE", t: "GitHub", d: "github.com/AyushSehgal", x: "code repos", u: "https://github.com/AyushSehgal/" },
     { k: "PAGE", t: "LinkedIn", d: "linkedin.com/in/ayush-sehgal", x: "cv resume work", u: "https://www.linkedin.com/in/ayush-sehgal" }
   ];
