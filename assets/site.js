@@ -340,7 +340,7 @@
   $$("[data-term]").forEach((el) => mountTerm(el, false));
 
   /* Projects arrive after the page is up; then fill the lists and the search. */
-  fetch("data/projects.json")
+  fetch("data/projects.json", { cache: "no-cache" }) /* always check for edits made in Pages CMS */
     .then((r) => (r.ok ? r.json() : []))
     .catch(() => [])
     .then((list) => {
