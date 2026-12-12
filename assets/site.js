@@ -374,16 +374,32 @@
         : !found.length ? (words.length ? "no matches" : "")
         : found.length + (found.length === 1 ? " match" : " matches") + (found.length > items.length - cmds.length ? `, showing ${items.length - cmds.length}` : "");
     }
-    const echo = (c) => scroll.insertAdjacentHTML("beforeend", `<div class="echo"><span class="prompt">ayush ~ %</span> ${esc(c)}</div>`);
+    /* Each command keeps a single block of output. Running it again refreshes that block in place
+       and brings it into view, instead of stacking another copy. */
     runCmd = (c) => {
-      echo(c);
       if (c === "clear") scroll.innerHTML = "";
-      else if (c === "help") scroll.insertAdjacentHTML("beforeend", `<div class="help">${COMMANDS.map((x) =>
-        `<div><span class="hc">${x.c === "find" ? "find &lt;words&gt;" : x.c}</span><span class="hd">${esc(x.d)}</span></div>`).join("")}
-        <div class="hint"># shortcuts: ⌘K or / opens this, ⌘S runs stats, esc closes</div></div>`);
-      else if (c === "stats") scroll.insertAdjacentHTML("beforeend", statsBlock());
-      else if (c === "speedtest") { const box = document.createElement("div"); box.className = "st-out"; scroll.appendChild(box); speedtest(box, toBottom); }
-      input.value = ""; sel = 0; draw(); toBottom();
+      else {
+        let el = $(`.entry[data-cmd="${c}"]`, scroll);
+        const isNew = !el;
+        const show = () => (isNew ? toBottom() : el.scrollIntoView({ block: "nearest" }));
+        if (c === "speedtest" && testing && el) { show(); }
+        else {
+          if (isNew) { el = document.createElement("div"); el.className = "entry"; el.dataset.cmd = c; scroll.appendChild(el); }
+          const head = `<div class="echo"><span class="prompt">ayush ~ %</span> ${esc(c)}</div>`;
+          if (c === "help") el.innerHTML = head + `<div class="help">${COMMANDS.map((x) =>
+            `<div><span class="hc">${x.c === "find" ? "find &lt;words&gt;" : x.c}</span><span class="hd">${esc(x.d)}</span></div>`).join("")}
+            <div class="hint"># shortcuts: ⌘K or / opens this, ⌘S runs stats, esc closes</div></div>`;
+          else if (c === "stats") el.innerHTML = head + statsBlock();
+          else if (c === "speedtest") {
+            el.innerHTML = head;
+            const box = document.createElement("div"); box.className = "st-out"; el.appendChild(box);
+            speedtest(box, () => el.scrollIntoView({ block: "nearest" }));
+          }
+          if (!isNew) { el.classList.remove("fresh"); void el.offsetWidth; el.classList.add("fresh"); }
+          show();
+        }
+      }
+      input.value = ""; sel = 0; draw();
     };
     input.addEventListener("input", () => { sel = 0; draw(); });
     input.addEventListener("keydown", (e) => {
