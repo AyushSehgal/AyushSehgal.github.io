@@ -32,8 +32,9 @@ small watermarked copy in `images/paintings/` and, for the full view, a larger o
 ## Testing locally
 
 The site reads `projects.json` with `fetch`, so open it through a local server rather than
-double-clicking `index.html`:
+double-clicking `index.html`. From the repo folder:
 
-    python3 -m http.server 8787
+    python3 scripts/serve.py            # http://localhost:8787
+    python3 scripts/serve.py --phone    # also prints an address your phone can open on the same Wi-Fi
 
-then visit http://localhost:8787.
+This server turns caching off, so a normal reload always shows your latest changes.
