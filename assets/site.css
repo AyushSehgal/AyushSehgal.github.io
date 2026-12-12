@@ -259,3 +259,4 @@ dialog.shell { margin-top: 6vh; max-height: 88vh; overflow: auto; }
 .shell .entry.fresh { animation: fresh 0.9s ease-out; }
 @keyframes fresh { from { background: rgb(126 226 168 / 0.14); } to { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .shell .entry.fresh { animation: none; } }
+.srow .sd { color: #7ee2a8; }

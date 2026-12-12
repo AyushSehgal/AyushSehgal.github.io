@@ -583,22 +583,31 @@
     if (nav.responseStart > 0) out.ttfb = nav.responseStart - nav.startTime;
     return out;
   }
-  let snapshot = null; /* taken once the page has loaded, so later clicks don't change the numbers */
-  document.readyState === "complete" ? setTimeout(() => { snapshot = measure(); }, 0)
-    : addEventListener("load", () => setTimeout(() => { snapshot = measure(); }, 0));
   const bar = (f) => { const n = Math.max(0, Math.min(10, Math.round(f * 10))); return "▓".repeat(n) + "░".repeat(10 - n); };
   const pctOf = (f) => { const p = f * 100; return p < 1 ? "<1%" : Math.round(p) + "%"; };
 
+  /* Measured fresh on every run. Size and requests keep growing as you scroll and paintings load,
+     so a rerun shows what changed since the last one; the timings are fixed when the page loads. */
+  let lastStats = null;
   function statsBlock() {
-    const m = snapshot || measure();
+    const m = measure(), prev = lastStats;
+    const delta = (s) => {
+      if (!prev || prev[s.k] == null || (s.k !== "size" && s.k !== "reqs")) return "";
+      const d = m[s.k] - prev[s.k];
+      return d > 0 ? ` <span class="sd">+${esc(s.fmt(d))}</span>` : "";
+    };
     const rows = STATS.filter((s) => m[s.k] != null).map((s) => {
       const f = m[s.k] / s.typical;
       return `<li><button type="button" class="srow" aria-expanded="false">
           <span class="sk">${s.label}</span><span class="sv">${esc(s.fmt(m[s.k]))}</span>
-          <span class="sb" aria-hidden="true">${bar(f)}</span><span class="sp">${pctOf(f)} ${s.vs}</span></button>
+          <span class="sb" aria-hidden="true">${bar(f)}</span><span class="sp">${pctOf(f)} ${s.vs}${delta(s)}</span></button>
         <div class="sexp" hidden># ${esc(s.why)}</div></li>`;
     }).join("");
-    return `<ul class="stat-rows">${rows}</ul><div class="hint"># click a line to see what it measures · type speedtest to test your connection</div>`;
+    lastStats = m;
+    const at = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
+    return `<ul class="stat-rows">${rows}</ul>
+      <div class="hint"># measured at ${esc(at)} · size and requests grow as you scroll and images load; the timings are from page load</div>
+      <div class="hint"># click a line to see what it measures · type speedtest to test your connection</div>`;
   }
 
   /* Speed test: only runs when asked. Latency = median of 5 one-byte requests; download = a 2 MB file. */
