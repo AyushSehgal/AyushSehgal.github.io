@@ -289,3 +289,15 @@ dialog.shell { margin-top: 6vh; max-height: 88vh; overflow: auto; }
 @media (max-width: 374px) {
   .nav { gap: 9px; }
 }
+
+/* Intro with "What I work on" beside it on wide screens; stacked below it on narrow ones */
+.intro { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.intro .work h2 { font-size: 21px; margin: 12px 0 8px; }
+@media (min-width: 860px) {
+  .intro { grid-template-columns: minmax(0, 1fr) 310px; gap: 48px; align-items: start; }
+  .intro .work { border-left: 1px solid var(--line); padding-left: 28px; }
+  .intro .work h2 { margin: 0 0 10px; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--muted); }
+  .intro .topics { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .intro .topics li { border-top: 0; border-bottom: 1px solid var(--line); padding: 9px 0; }
+  .intro .topics li:last-child { border-bottom: 0; }
+}
