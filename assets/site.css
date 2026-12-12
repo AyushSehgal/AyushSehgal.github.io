@@ -262,3 +262,30 @@ dialog.shell { margin-top: 6vh; max-height: 88vh; overflow: auto; }
 .srow .sd { color: #7ee2a8; }
 .srow .su { color: #f2b366; }
 .stat-rows.busy { opacity: .55; transition: opacity .15s; }
+
+/* Phones: header on two tidy lines, photo beside name and affiliations */
+@media (max-width: 600px) {
+  .topbar .wrap { position: relative; display: block; padding-top: 10px; padding-bottom: 10px; }
+  .crumbs { min-height: 36px; padding-right: 48px; }
+  .theme-btn { position: absolute; top: 10px; right: 16px; width: 36px; height: 36px; }
+  .nav { flex-wrap: nowrap; gap: 14px; margin-top: 6px; overflow-x: auto; scrollbar-width: none; }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav > * { flex: none; }
+  .find-pill { padding: 5px 9px; min-height: 34px; }
+  .find-pill kbd { display: none; }
+  .profile { flex-wrap: nowrap; align-items: flex-start; gap: 16px; padding-top: 24px; }
+  .avatar { width: 76px; height: 76px; }
+  .who { flex: 1 1 0; }
+  .who h1 { font-size: 26px; }
+  .affil { gap: 6px; margin-top: 8px; }
+  .affil li { font-size: 12px; padding: 2px 8px; gap: 5px; }
+  .affil li img, .affil li svg { width: 14px; height: 14px; }
+  .links .icon-btn { width: 36px; height: 36px; }
+}
+@media (max-width: 600px) {
+  .nav { gap: 12px; font-size: 13px; }
+  .find-pill { font-size: 12px; padding: 4px 8px; gap: 6px; min-height: 32px; }
+}
+@media (max-width: 374px) {
+  .nav { gap: 9px; }
+}
