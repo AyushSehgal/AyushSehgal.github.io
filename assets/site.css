@@ -301,3 +301,8 @@ dialog.shell { margin-top: 6vh; max-height: 88vh; overflow: auto; }
   .intro .topics li { border-top: 0; border-bottom: 1px solid var(--line); padding: 9px 0; }
   .intro .topics li:last-child { border-bottom: 0; }
 }
+@media (max-width: 600px) {
+  /* Theme toggle sits just before the ~/ayush path on phones */
+  .crumbs { padding-right: 0; padding-left: 44px; }
+  .theme-btn { right: auto; left: 16px; top: 10px; width: 34px; height: 34px; border-radius: 8px; }
+}
