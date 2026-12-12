@@ -300,44 +300,7 @@
     { k: "PAGE", t: "LinkedIn", d: "linkedin.com/in/ayush-sehgal", x: "cv resume work", u: "https://www.linkedin.com/in/ayush-sehgal" }
   ];
   let INDEX = indexOf();
-  const terms = [];
-  function mountTerm(host, inDialog) {
-    host.innerHTML = `<div class="term">
-      <div class="bar"><span>~/ayush — search</span><span>${inDialog ? "esc to close" : "⌘K from anywhere"}</span></div>
-      <div class="body">
-        <label><span class="prompt">ayush ~ %</span><span class="cmd">find</span>
-          <input type="text" autocomplete="off" spellcheck="false" placeholder="type anything…" aria-label="Search the site" role="combobox" aria-expanded="true" aria-autocomplete="list"></label>
-        <ul role="listbox"></ul>
-        <div class="foot"><output></output> <span>· try: ai, data, art, teach · ↑↓ move · ↵ open</span></div>
-      </div></div>`;
-    const input = $("input", host), list = $("ul", host), out = $("output", host);
-    let hits = [], sel = 0;
-    const listId = "results-" + Math.random().toString(36).slice(2, 8);
-    list.id = listId; input.setAttribute("aria-controls", listId);
-    function draw() {
-      const q = input.value.trim().toLowerCase();
-      const words = q.split(/\s+/).filter(Boolean);
-      const all = INDEX.filter((it) => { const hay = (it.k + " " + it.t + " " + it.d + " " + it.x).toLowerCase(); return words.every((w) => hay.includes(w)); });
-      hits = q ? all : all.filter((it) => it.k !== "PAINTING" || PAINTINGS.find((p) => p.title === it.t && p.featured));
-      const shown = hits.slice(0, inDialog ? 8 : 6);
-      sel = Math.min(sel, Math.max(0, shown.length - 1));
-      list.innerHTML = shown.map((h, i) => `<li><a role="option" href="${esc(h.u)}" aria-selected="${i === sel}"${/^https?:/.test(h.u) ? ' target="_blank" rel="noopener"' : ""}>
-        <span class="k-${h.k}">${h.k}</span><span class="t">${esc(h.t)}</span><span class="d">${esc(h.d)}</span></a></li>`).join("");
-      out.textContent = !hits.length ? "no matches" : hits.length + (hits.length === 1 ? " match" : " matches") + (hits.length > shown.length ? `, showing ${shown.length}` : "");
-    }
-    input.addEventListener("input", () => { sel = 0; draw(); });
-    input.addEventListener("keydown", (e) => {
-      const n = list.children.length;
-      if (e.key === "ArrowDown" && n) { sel = (sel + 1) % n; draw(); e.preventDefault(); }
-      else if (e.key === "ArrowUp" && n) { sel = (sel - 1 + n) % n; draw(); e.preventDefault(); }
-      else if (e.key === "Enter" && n) { $("a", list.children[sel]).click(); e.preventDefault(); }
-      else if (e.key === "Escape" && !inDialog) { input.value = ""; sel = 0; draw(); }
-    });
-    draw();
-    terms.push(draw);
-    return input;
-  }
-  $$("[data-term]").forEach((el) => mountTerm(el, false));
+  const terms = []; /* redraw hooks, run again once projects have loaded */
 
   /* Projects arrive after the page is up; then fill the lists and the search. */
   fetch("data/projects.json", { cache: "no-cache" }) /* always check for edits made in Pages CMS */
@@ -349,23 +312,128 @@
       INDEX = indexOf();
       terms.forEach((d) => d());
     });
-  let dialog = null, dialogInput = null;
-  function openFinder() {
-    if (!dialog) {
-      dialog = document.createElement("dialog");
-      dialog.className = "finder";
-      dialog.setAttribute("aria-label", "Search the site");
-      document.body.appendChild(dialog);
-      dialogInput = mountTerm(dialog, true);
-      dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
+
+  /* ── Terminal: one window to find things and check this page's speed ──────
+     Type anything to search. Commands: find <words>, stats, speedtest, help, clear.
+     Open with ⌘K, /, or the "% find" button; ⌘S or "% stats" opens it and runs stats. */
+  const COMMANDS = [
+    { c: "stats", d: "this page's size and speed, measured on your visit" },
+    { c: "speedtest", d: "your download speed and latency to this site" },
+    { c: "find", d: "search projects, paintings and pages (or just type)" },
+    { c: "help", d: "list the commands" },
+    { c: "clear", d: "clear the screen" }
+  ];
+  let shell = null, shellInput = null, runCmd = null;
+  function buildShell() {
+    shell = document.createElement("dialog");
+    shell.className = "finder shell";
+    shell.setAttribute("aria-label", "Terminal: search the site or check its speed");
+    shell.innerHTML = `<div class="term">
+      <div class="bar"><span>~/ayush — terminal</span><button type="button" class="term-x" aria-label="Close">esc</button></div>
+      <div class="body">
+        <div class="scroll" aria-live="polite"></div>
+        <label class="promptline"><span class="prompt">ayush ~ %</span>
+          <input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"
+            placeholder="type to search, or try stats" aria-label="Type a search or a command"
+            role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="shell-list"></label>
+        <ul role="listbox" id="shell-list"></ul>
+        <div class="foot"><output></output> <span>· ↑↓ move · ↵ run · tab completes · type help</span></div>
+      </div></div>`;
+    document.body.appendChild(shell);
+    const input = $("input", shell), list = $("#shell-list", shell), out = $("output", shell), scroll = $(".scroll", shell);
+    shellInput = input;
+    let items = [], sel = 0;
+    const parse = () => {
+      const v = input.value.trim(), parts = v.split(/\s+/), word = (parts[0] || "").toLowerCase();
+      if (word === "find") return { cmd: "find", q: parts.slice(1).join(" ") };
+      if (parts.length === 1 && COMMANDS.some((c) => c.c === word)) return { cmd: word, q: "" };
+      return { cmd: "", q: v };
+    };
+    const toBottom = () => { scroll.scrollTop = scroll.scrollHeight; };
+    function draw() {
+      const { cmd, q } = parse(), typed = input.value.trim().toLowerCase();
+      const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+      let cmds = [];
+      if (cmd && cmd !== "find") cmds = COMMANDS.filter((c) => c.c === cmd);
+      else if (!cmd && typed && !typed.includes(" ")) cmds = COMMANDS.filter((c) => c.c !== "find" && c.c.startsWith(typed));
+      else if (!typed) cmds = COMMANDS.filter((c) => c.c === "stats" || c.c === "speedtest");
+      let found = [];
+      if (!cmd || cmd === "find") {
+        found = INDEX.filter((it) => { const hay = (it.k + " " + it.t + " " + it.d + " " + it.x).toLowerCase(); return words.every((w) => hay.includes(w)); });
+        if (!words.length) found = found.filter((it) => it.k !== "PAINTING" || PAINTINGS.find((p) => p.title === it.t && p.featured));
+      }
+      items = [...cmds.map((c) => ({ k: "CMD", t: c.c, d: c.d, run: c.c })), ...found.slice(0, Math.max(0, 6 - cmds.length))];
+      sel = Math.min(sel, Math.max(0, items.length - 1));
+      list.innerHTML = items.map((h, i) => {
+        const inner = `<span class="k-${h.k}">${h.k === "CMD" ? "RUN" : h.k}</span><span class="t">${esc(h.t)}</span><span class="d">${esc(h.d)}</span>`;
+        return h.run
+          ? `<li><a role="option" href="#" data-run="${h.run}" aria-selected="${i === sel}">${inner}</a></li>`
+          : `<li><a role="option" href="${esc(h.u)}" aria-selected="${i === sel}"${/^https?:/.test(h.u) ? ' target="_blank" rel="noopener"' : ""}>${inner}</a></li>`;
+      }).join("");
+      out.textContent = cmd && cmd !== "find" ? `↵ to run ${cmd}`
+        : !found.length ? (words.length ? "no matches" : "")
+        : found.length + (found.length === 1 ? " match" : " matches") + (found.length > items.length - cmds.length ? `, showing ${items.length - cmds.length}` : "");
     }
-    if (!dialog.open) dialog.showModal();
-    dialogInput.focus(); dialogInput.select();
+    const echo = (c) => scroll.insertAdjacentHTML("beforeend", `<div class="echo"><span class="prompt">ayush ~ %</span> ${esc(c)}</div>`);
+    runCmd = (c) => {
+      echo(c);
+      if (c === "clear") scroll.innerHTML = "";
+      else if (c === "help") scroll.insertAdjacentHTML("beforeend", `<div class="help">${COMMANDS.map((x) =>
+        `<div><span class="hc">${x.c === "find" ? "find &lt;words&gt;" : x.c}</span><span class="hd">${esc(x.d)}</span></div>`).join("")}
+        <div class="hint"># shortcuts: ⌘K or / opens this, ⌘S runs stats, esc closes</div></div>`);
+      else if (c === "stats") scroll.insertAdjacentHTML("beforeend", statsBlock());
+      else if (c === "speedtest") { const box = document.createElement("div"); box.className = "st-out"; scroll.appendChild(box); speedtest(box, toBottom); }
+      input.value = ""; sel = 0; draw(); toBottom();
+    };
+    input.addEventListener("input", () => { sel = 0; draw(); });
+    input.addEventListener("keydown", (e) => {
+      const n = items.length;
+      if (e.key === "ArrowDown" && n) { sel = (sel + 1) % n; draw(); e.preventDefault(); }
+      else if (e.key === "ArrowUp" && n) { sel = (sel - 1 + n) % n; draw(); e.preventDefault(); }
+      else if (e.key === "Tab") {
+        const t = input.value.trim().toLowerCase(), m = COMMANDS.filter((c) => t && c.c.startsWith(t));
+        if (m.length === 1) { input.value = m[0].c + (m[0].c === "find" ? " " : ""); sel = 0; draw(); e.preventDefault(); }
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        const { cmd } = parse();
+        if (cmd && cmd !== "find") return runCmd(cmd);
+        const pick = items[sel];
+        if (!pick) return;
+        if (pick.run) return runCmd(pick.run);
+        $("a", list.children[sel]).click();
+      }
+    });
+    list.addEventListener("click", (e) => {
+      const a = e.target.closest("[data-run]");
+      if (a) { e.preventDefault(); runCmd(a.dataset.run); input.focus(); }
+    });
+    scroll.addEventListener("click", (e) => {
+      const row = e.target.closest(".srow");
+      if (!row) return;
+      const exp = row.nextElementSibling, open = row.getAttribute("aria-expanded") !== "true";
+      row.setAttribute("aria-expanded", String(open));
+      exp.hidden = !open;
+    });
+    $(".term-x", shell).addEventListener("click", () => shell.close());
+    shell.addEventListener("click", (e) => { if (e.target === shell) shell.close(); });
+    draw();
+    terms.push(draw);
   }
-  $$(".find-pill:not([data-stats])").forEach((b) => b.addEventListener("click", openFinder));
+  function openShell(run) {
+    if (!shell) buildShell();
+    if (!shell.open) shell.showModal();
+    if (run) runCmd(run);
+    shellInput.focus();
+    shellInput.select();
+  }
+  $$(".find-pill:not([data-stats])").forEach((b) => b.addEventListener("click", () => openShell()));
+  $$("[data-stats]").forEach((b) => b.addEventListener("click", () => openShell("stats")));
   document.addEventListener("keydown", (e) => {
+    const mod = e.metaKey || e.ctrlKey, key = (e.key || "").toLowerCase();
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName);
-    if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing)) { e.preventDefault(); openFinder(); }
+    if (mod && key === "k") { e.preventDefault(); openShell(); }
+    else if (mod && key === "s") { e.preventDefault(); openShell("stats"); }
+    else if (key === "/" && !typing && !mod) { e.preventDefault(); openShell(); }
   });
 
   /* ── Request more info about a project ──────────────────
@@ -505,57 +573,26 @@
   const bar = (f) => { const n = Math.max(0, Math.min(10, Math.round(f * 10))); return "▓".repeat(n) + "░".repeat(10 - n); };
   const pctOf = (f) => { const p = f * 100; return p < 1 ? "<1%" : Math.round(p) + "%"; };
 
-  let statsDlg = null;
-  function openStats() {
-    if (!statsDlg) {
-      statsDlg = document.createElement("dialog");
-      statsDlg.className = "finder stats-dlg";
-      statsDlg.setAttribute("aria-label", "This page's speed stats");
-      statsDlg.innerHTML = `<div class="term">
-        <div class="bar"><span>~/ayush — stats</span><button type="button" class="term-x" aria-label="Close">esc</button></div>
-        <div class="body">
-          <div class="cmdline"><span class="prompt">ayush ~ %</span> <span class="cmd">stats</span></div>
-          <ul class="stat-rows"></ul>
-          <div class="hint"># click a line to see what it measures</div>
-          <div class="cmdline st-run"><span class="prompt">ayush ~ %</span> <span class="cmd">speedtest</span>
-            <button type="button" class="run" data-speedtest>▸ run</button></div>
-          <div class="st-out" aria-live="polite"></div>
-        </div></div>`;
-      document.body.appendChild(statsDlg);
-      $(".term-x", statsDlg).addEventListener("click", () => statsDlg.close());
-      statsDlg.addEventListener("click", (e) => { if (e.target === statsDlg) statsDlg.close(); });
-      $(".stat-rows", statsDlg).addEventListener("click", (e) => {
-        const row = e.target.closest(".srow");
-        if (!row) return;
-        const exp = row.nextElementSibling, open = row.getAttribute("aria-expanded") !== "true";
-        row.setAttribute("aria-expanded", String(open));
-        exp.hidden = !open;
-      });
-      $("[data-speedtest]", statsDlg).addEventListener("click", runSpeedtest);
-    }
+  function statsBlock() {
     const m = snapshot || measure();
-    $(".stat-rows", statsDlg).innerHTML = STATS.filter((s) => m[s.k] != null).map((s) => {
+    const rows = STATS.filter((s) => m[s.k] != null).map((s) => {
       const f = m[s.k] / s.typical;
       return `<li><button type="button" class="srow" aria-expanded="false">
-          <span class="sk">${s.label}</span><span class="sv">${esc(s.fmt(s.k === "size" ? m[s.k] : m[s.k]))}</span>
+          <span class="sk">${s.label}</span><span class="sv">${esc(s.fmt(m[s.k]))}</span>
           <span class="sb" aria-hidden="true">${bar(f)}</span><span class="sp">${pctOf(f)} ${s.vs}</span></button>
         <div class="sexp" hidden># ${esc(s.why)}</div></li>`;
     }).join("");
-    if (!statsDlg.open) statsDlg.showModal();
-    $("[data-speedtest]", statsDlg).focus();
+    return `<ul class="stat-rows">${rows}</ul><div class="hint"># click a line to see what it measures · type speedtest to test your connection</div>`;
   }
-  $$("[data-stats]").forEach((b) => b.addEventListener("click", openStats));
 
   /* Speed test: only runs when asked. Latency = median of 5 one-byte requests; download = a 2 MB file. */
-  async function runSpeedtest(e) {
-    const btn = e.currentTarget, out = $(".st-out", statsDlg);
-    if (btn.dataset.busy) return;
-    btn.dataset.busy = "1";
-    btn.textContent = "running…";
-    const line = (t, cls) => { const d = document.createElement("div"); if (cls) d.className = cls; d.textContent = t; out.appendChild(d); return d; };
-    out.textContent = "";
+  let testing = false;
+  async function speedtest(box, onUpdate) {
+    const line = (t, cls) => { const d = document.createElement("div"); if (cls) d.className = cls; d.textContent = t; box.appendChild(d); onUpdate(); return d; };
+    if (testing) { line("speedtest: already running", "hint"); return; }
+    testing = true;
     try {
-      const l1 = line("measuring latency…");
+      const l1 = line("latency     measuring…");
       const pings = [];
       for (let i = 0; i < 5; i++) {
         const t = performance.now();
@@ -584,7 +621,6 @@
     } catch (x) {
       line("speedtest: couldn't finish. Check your connection and run it again.", "err");
     }
-    btn.textContent = "▸ run again";
-    delete btn.dataset.busy;
+    testing = false;
   }
 })();

@@ -235,4 +235,22 @@ section.area { scroll-margin-top: 72px; }
 .st-out { white-space: pre; margin-top: 6px; font: 14px/1.6 var(--mono); }
 .st-out .hint { margin: 4px 0 0; white-space: normal; }
 .st-out .err { color: #f2b366; white-space: normal; }
-@media (max-width: 600px) { .srow { grid-template-columns: 86px 64px minmax(0, 1fr); } .srow .sp { display: none; } }
+@media (max-width: 600px) { .srow { grid-template-columns: 104px 64px minmax(0, 1fr); gap: 8px; } .srow .sp { display: none; } }
+
+/* One terminal: find + commands */
+.shell .scroll { max-height: min(34vh, 340px); overflow-y: auto; font: 14px/1.6 var(--mono); }
+dialog.shell { margin-top: 6vh; max-height: 88vh; overflow: auto; }
+.shell .scroll:empty { display: none; }
+.shell .scroll + .promptline { margin-top: 10px; padding-top: 10px; border-top: 1px solid #262a33; }
+.shell .promptline { display: flex; align-items: center; gap: 10px; }
+.shell .echo { margin-top: 8px; color: var(--term-ink); }
+.shell .echo:first-child { margin-top: 0; }
+.shell .stat-rows { margin-top: 4px; }
+.shell .hint { color: #5d6478; margin: 6px 0 0; font-size: 13px; }
+.shell .st-out { white-space: pre; margin-top: 2px; }
+.shell .st-out .hint, .shell .st-out .err { white-space: normal; }
+.shell .help > div:not(.hint) { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; }
+.shell .help .hc { color: #7ee2a8; }
+.shell .help .hd { color: var(--term-dim); }
+.term .k-CMD { color: #7ee2a8; }
+@media (max-width: 600px) { .shell .help > div:not(.hint) { grid-template-columns: 100px minmax(0, 1fr); } }
