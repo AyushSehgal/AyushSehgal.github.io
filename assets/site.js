@@ -362,7 +362,7 @@
     if (!dialog.open) dialog.showModal();
     dialogInput.focus(); dialogInput.select();
   }
-  $$(".find-pill").forEach((b) => b.addEventListener("click", openFinder));
+  $$(".find-pill:not([data-stats])").forEach((b) => b.addEventListener("click", openFinder));
   document.addEventListener("keydown", (e) => {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName);
     if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing)) { e.preventDefault(); openFinder(); }
@@ -467,92 +467,124 @@
     });
   });
 
-  /* ── Speed widgets: real numbers from this visit ─────────── */
-  const speed = $("[data-speed]");
+  /* ── % stats: this page's speed, printed like a benchmark ─────────────────
+     Size and requests are compared with the HTTP Archive Web Almanac 2024 desktop medians;
+     first paint, load and server with Google's "good" lines (1.8 s, 2.5 s, 0.8 s). */
   const fmtBytes = (b) => b < 1024 ? b + " B" : b < 1024 * 1024 ? Math.round(b / 1024) + " KB" : (b / 1048576).toFixed(1) + " MB";
   const fmtMs = (ms) => ms < 1000 ? Math.round(ms) + " ms" : (ms / 1000).toFixed(1) + " s";
-  if (speed) {
-    /* Hover or focus shows a widget's explanation; click pins it open (and is how touch screens see it). */
-    const widgets = $$(".widget", speed);
-    widgets.forEach((w) => {
-      if (w.hasAttribute("data-speedtest")) return;
-      w.addEventListener("click", () => {
-        const open = !w.classList.contains("open");
-        widgets.forEach((x) => x.classList.remove("open"));
-        w.classList.toggle("open", open);
-      });
-    });
-    document.addEventListener("click", (e) => { if (!speed.contains(e.target)) widgets.forEach((x) => x.classList.remove("open")); });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") widgets.forEach((x) => x.classList.remove("open")); });
+  const STATS = [
+    { k: "size", label: "size", typical: 2652 * 1024, vs: "of a typical page", fmt: fmtBytes,
+      why: "Everything this page downloaded to show you: the HTML, styles, scripts and images. A typical web page downloads about 2.6 MB." },
+    { k: "reqs", label: "requests", typical: 71, vs: "of a typical page", fmt: String,
+      why: "How many separate files your browser had to fetch. Each one is a round trip, so fewer is faster. A typical page makes about 71." },
+    { k: "fcp", label: "first paint", typical: 1800, vs: "of the 1.8 s line", fmt: fmtMs,
+      why: "How long until anything first appeared on your screen. Google counts under 1.8 seconds as good." },
+    { k: "load", label: "load", typical: 2500, vs: "of the 2.5 s line", fmt: fmtMs,
+      why: "How long until the page and everything it needs finished loading. Google's line for a good load is 2.5 seconds." },
+    { k: "ttfb", label: "server", typical: 800, vs: "of the 0.8 s line", fmt: fmtMs,
+      why: "How long the server took to start answering after your browser asked (time to first byte). Under 0.8 seconds is good." }
+  ];
+  function measure() {
+    const out = {};
+    if (!window.performance || !performance.getEntriesByType) return out;
+    const nav = performance.getEntriesByType("navigation")[0];
+    if (!nav) return out;
+    const res = performance.getEntriesByType("resource").filter((e) => !/speedtest\.bin|ping\.txt/.test(e.name));
+    const size = [nav, ...res].reduce((s, e) => s + (e.transferSize || e.encodedBodySize || 0), 0);
+    if (size > 0) out.size = size;
+    out.reqs = res.length + 1;
+    const paint = performance.getEntriesByType("paint").find((e) => e.name === "first-contentful-paint");
+    if (paint) out.fcp = paint.startTime;
+    out.load = (nav.loadEventStart || performance.now()) - nav.startTime;
+    if (nav.responseStart > 0) out.ttfb = nav.responseStart - nav.startTime;
+    return out;
   }
-  if (speed && window.performance && performance.getEntriesByType) {
-    /* What each ring is measured against. Size and requests: HTTP Archive Web Almanac 2024 desktop
-       medians. Load: Google's 2.5 s "good" LCP line. First paint: 1.8 s "good" FCP. Server: 0.8 s "good" TTFB. */
-    const TYPICAL = { size: 2652 * 1024, reqs: 71, load: 2500, fcp: 1800, ttfb: 800 };
-    const VS = { size: "of a typical page", reqs: "of a typical page", load: "of the 2.5 s line", fcp: "of the 1.8 s line", ttfb: "of the 0.8 s line" };
-    function fill(key, value, label) {
-      const w = $(`[data-metric="${key}"]`, speed);
-      if (!w) return;
-      const f = Math.max(0, value / TYPICAL[key]), pct = f * 100;
-      $(".ring", w).style.setProperty("--deg", Math.min(360, Math.max(4, f * 360)).toFixed(1) + "deg");
-      $(".ring b", w).textContent = label;
-      $(".tip-live", w).textContent = `This visit: ${label}, ${pct < 1 ? pct.toFixed(1) : Math.round(pct)}% ${VS[key]}.`;
-    }
-    function measure() {
-      const nav = performance.getEntriesByType("navigation")[0];
-      const res = performance.getEntriesByType("resource");
-      if (!nav) return;
-      const size = [nav, ...res].reduce((s, e) => s + (e.transferSize || e.encodedBodySize || 0), 0);
-      const load = (nav.loadEventStart || performance.now()) - nav.startTime;
-      const paint = performance.getEntriesByType("paint").find((e) => e.name === "first-contentful-paint");
-      if (size > 0) fill("size", size, fmtBytes(size));
-      fill("reqs", res.length + 1, String(res.length + 1));
-      fill("load", load, fmtMs(load));
-      if (paint) fill("fcp", paint.startTime, fmtMs(paint.startTime));
-      if (nav.responseStart > 0) fill("ttfb", nav.responseStart - nav.startTime, fmtMs(nav.responseStart - nav.startTime));
-    }
-    document.readyState === "complete" ? setTimeout(measure, 0) : addEventListener("load", () => setTimeout(measure, 0));
+  let snapshot = null; /* taken once the page has loaded, so later clicks don't change the numbers */
+  document.readyState === "complete" ? setTimeout(() => { snapshot = measure(); }, 0)
+    : addEventListener("load", () => setTimeout(() => { snapshot = measure(); }, 0));
+  const bar = (f) => { const n = Math.max(0, Math.min(10, Math.round(f * 10))); return "▓".repeat(n) + "░".repeat(10 - n); };
+  const pctOf = (f) => { const p = f * 100; return p < 1 ? "<1%" : Math.round(p) + "%"; };
 
-    /* Speed test: only runs when asked. Latency = median of 5 one-byte requests; download = a 2 MB file. */
-    const btn = $("[data-speedtest]", speed);
-    if (btn && window.fetch) btn.addEventListener("click", async () => {
-      if (btn.dataset.busy) return;
-      btn.dataset.busy = "1";
-      const ring = $(".ring", btn), val = $(".ring b", btn), lab = $(".wl", btn), live = $(".tip-live", btn);
-      const setRing = (f) => ring.style.setProperty("--deg", Math.max(4, f * 360).toFixed(1) + "deg");
-      try {
-        val.textContent = "ping"; setRing(0);
-        const pings = [];
-        for (let i = 0; i < 5; i++) {
-          const t = performance.now();
-          await fetch(`assets/ping.txt?${Date.now()}-${i}`, { cache: "no-store" }).then((r) => r.text());
-          pings.push(performance.now() - t);
-        }
-        pings.sort((x, y) => x - y);
-        const latency = pings[2];
-        const t0 = performance.now();
-        const r = await fetch(`assets/speedtest.bin?t=${Date.now()}`, { cache: "no-store" });
-        const reader = r.body.getReader(), total = 2097152;
-        let got = 0, tFirst = 0;
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          if (!tFirst) tFirst = performance.now();
-          got += value.length;
-          setRing(got / total);
-          val.textContent = Math.round((got / total) * 100) + "%";
-        }
-        const secs = Math.max(0.001, (performance.now() - (tFirst || t0)) / 1000);
-        const mbps = (got * 8) / secs / 1e6;
-        const m = mbps >= 100 ? String(Math.round(mbps)) : mbps.toFixed(1);
-        val.textContent = m;
-        lab.textContent = `Mb/s · ${fmtMs(latency)}`;
-        live.textContent = `Your result: ${m} Mbps download, ${fmtMs(latency)} latency to this site's server. Click to run it again.`;
-      } catch (e) {
-        val.textContent = "Retry"; setRing(0);
-        live.textContent = "The test couldn't finish. Check your connection and click to try again.";
+  let statsDlg = null;
+  function openStats() {
+    if (!statsDlg) {
+      statsDlg = document.createElement("dialog");
+      statsDlg.className = "finder stats-dlg";
+      statsDlg.setAttribute("aria-label", "This page's speed stats");
+      statsDlg.innerHTML = `<div class="term">
+        <div class="bar"><span>~/ayush — stats</span><button type="button" class="term-x" aria-label="Close">esc</button></div>
+        <div class="body">
+          <div class="cmdline"><span class="prompt">ayush ~ %</span> <span class="cmd">stats</span></div>
+          <ul class="stat-rows"></ul>
+          <div class="hint"># click a line to see what it measures</div>
+          <div class="cmdline st-run"><span class="prompt">ayush ~ %</span> <span class="cmd">speedtest</span>
+            <button type="button" class="run" data-speedtest>▸ run</button></div>
+          <div class="st-out" aria-live="polite"></div>
+        </div></div>`;
+      document.body.appendChild(statsDlg);
+      $(".term-x", statsDlg).addEventListener("click", () => statsDlg.close());
+      statsDlg.addEventListener("click", (e) => { if (e.target === statsDlg) statsDlg.close(); });
+      $(".stat-rows", statsDlg).addEventListener("click", (e) => {
+        const row = e.target.closest(".srow");
+        if (!row) return;
+        const exp = row.nextElementSibling, open = row.getAttribute("aria-expanded") !== "true";
+        row.setAttribute("aria-expanded", String(open));
+        exp.hidden = !open;
+      });
+      $("[data-speedtest]", statsDlg).addEventListener("click", runSpeedtest);
+    }
+    const m = snapshot || measure();
+    $(".stat-rows", statsDlg).innerHTML = STATS.filter((s) => m[s.k] != null).map((s) => {
+      const f = m[s.k] / s.typical;
+      return `<li><button type="button" class="srow" aria-expanded="false">
+          <span class="sk">${s.label}</span><span class="sv">${esc(s.fmt(s.k === "size" ? m[s.k] : m[s.k]))}</span>
+          <span class="sb" aria-hidden="true">${bar(f)}</span><span class="sp">${pctOf(f)} ${s.vs}</span></button>
+        <div class="sexp" hidden># ${esc(s.why)}</div></li>`;
+    }).join("");
+    if (!statsDlg.open) statsDlg.showModal();
+    $("[data-speedtest]", statsDlg).focus();
+  }
+  $$("[data-stats]").forEach((b) => b.addEventListener("click", openStats));
+
+  /* Speed test: only runs when asked. Latency = median of 5 one-byte requests; download = a 2 MB file. */
+  async function runSpeedtest(e) {
+    const btn = e.currentTarget, out = $(".st-out", statsDlg);
+    if (btn.dataset.busy) return;
+    btn.dataset.busy = "1";
+    btn.textContent = "running…";
+    const line = (t, cls) => { const d = document.createElement("div"); if (cls) d.className = cls; d.textContent = t; out.appendChild(d); return d; };
+    out.textContent = "";
+    try {
+      const l1 = line("measuring latency…");
+      const pings = [];
+      for (let i = 0; i < 5; i++) {
+        const t = performance.now();
+        await fetch(`assets/ping.txt?${Date.now()}-${i}`, { cache: "no-store" }).then((r) => r.text());
+        pings.push(performance.now() - t);
       }
-      delete btn.dataset.busy;
-    });
+      pings.sort((x, y) => x - y);
+      const latency = pings[2];
+      l1.textContent = `latency     ${fmtMs(latency)}`;
+      const l2 = line("download    ░░░░░░░░░░   0%");
+      const t0 = performance.now();
+      const r = await fetch(`assets/speedtest.bin?t=${Date.now()}`, { cache: "no-store" });
+      const reader = r.body.getReader(), total = 2097152;
+      let got = 0, tFirst = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (!tFirst) tFirst = performance.now();
+        got += value.length;
+        l2.textContent = `download    ${bar(got / total)}  ${String(Math.round((got / total) * 100)).padStart(3)}%`;
+      }
+      const secs = Math.max(0.001, (performance.now() - (tFirst || t0)) / 1000);
+      const mbps = (got * 8) / secs / 1e6;
+      l2.textContent = `download    ${mbps >= 100 ? Math.round(mbps) : mbps.toFixed(1)} Mbps`;
+      line("# measured to this site's server, using a 2 MB test file", "hint");
+    } catch (x) {
+      line("speedtest: couldn't finish. Check your connection and run it again.", "err");
+    }
+    btn.textContent = "▸ run again";
+    delete btn.dataset.busy;
   }
 })();
