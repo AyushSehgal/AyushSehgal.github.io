@@ -374,3 +374,16 @@ dialog.shell { margin-top: 6vh; max-height: 88vh; overflow: auto; }
   .nav { gap: 8px; font-size: 12.5px; }
   .find-pill { padding: 4px 7px; gap: 5px; }
 }
+
+/* Hero, v2: affiliation tags are their own grid item, so on wide screens they sit in the
+   right column above the contact buttons; on narrower screens they stay under the name. */
+.hero { grid-template-areas: "photo who" "photo affil" "photo links" "lede lede" "work work"; }
+.hero .affil { grid-area: affil; align-self: start; margin-top: 8px; }
+.hero .links { margin-top: 10px; }
+@media (min-width: 860px) {
+  .hero { grid-template-areas: "photo who affil" "photo who links" "lede lede work"; }
+  .hero .avatar, .hero .who { align-self: center; }
+  .hero .who h1 { margin: 0; }
+  .hero .affil { margin: 0; padding: 0 0 0 28px; border-left: 1px solid var(--line); align-self: stretch; }
+  .hero .links { grid-area: links; margin: 0; padding: 12px 0 0 28px; border-left: 1px solid var(--line); align-self: stretch; align-items: flex-start; }
+}
