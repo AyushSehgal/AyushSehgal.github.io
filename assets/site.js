@@ -295,8 +295,10 @@
     { k: "PAGE", t: "Home", d: "about me", x: "about bio", u: "index.html" },
     { k: "PAGE", t: "All projects", d: "everything I've built", x: "work code", u: "projects.html" },
     { k: "PAGE", t: "All paintings", d: "every piece, with its story", x: "art gallery", u: "paintings.html" },
+    { k: "PAGE", t: "Experience", d: "work, teaching and education", x: "experience work jobs resume cv education school google ea berkeley carnegie mellon cmu", u: "experience.html" },
     { k: "PAGE", t: "GitHub", d: "github.com/AyushSehgal", x: "code repos", u: "https://github.com/AyushSehgal/" },
-    { k: "PAGE", t: "LinkedIn", d: "linkedin.com/in/ayush-sehgal", x: "cv resume work", u: "https://www.linkedin.com/in/ayush-sehgal" }
+    { k: "PAGE", t: "LinkedIn", d: "linkedin.com/in/ayush-sehgal", x: "cv resume work", u: "https://www.linkedin.com/in/ayush-sehgal" },
+    { k: "PAGE", t: "Google Scholar", d: "papers and citations", x: "research publications papers scholar", u: "https://scholar.google.com/citations?user=EIXe9GAAAAAJ&hl=en" }
   ];
   let INDEX = indexOf();
   const terms = []; /* redraw hooks, run again once projects have loaded */
@@ -312,56 +314,68 @@
       terms.forEach((d) => d());
     });
 
-  /* ── Terminal: one window to find things and check this page's speed ──────
-     Type anything to search. Commands: find <words>, stats, speedtest, help, clear.
-     Open with ⌘K, /, or the "% find" button; ⌘S or "% stats" opens it and runs stats. */
-  const COMMANDS = [
-    { c: "stats", d: "this page's size and speed, measured on your visit" },
-    { c: "speedtest", d: "your download speed and latency to this site" },
-    { c: "find", d: "search projects, paintings and pages (or just type)" },
-    { c: "help", d: "list the commands" },
-    { c: "clear", d: "clear the screen" }
-  ];
-  let shell = null, shellInput = null, runCmd = null;
-  function buildShell() {
-    shell = document.createElement("dialog");
-    shell.className = "finder shell";
-    shell.setAttribute("aria-label", "Terminal: search the site or check its speed");
-    shell.innerHTML = `<div class="term">
-      <div class="bar"><span>~/ayush — terminal</span><button type="button" class="term-x" aria-label="Close">esc</button></div>
+  /* ── Experience page: entries come from data/experience.json (edited with Pages CMS) ──
+     Sections appear in the order they first show up in the file; entries keep their file order. */
+  const expHost = $("[data-experience]");
+  if (expHost) {
+    fetch("data/experience.json", { cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : []))
+      .catch(() => [])
+      .then((list) => {
+        const items = (Array.isArray(list) ? list : []).filter((x) => x && x.org && !x.draft);
+        const sections = [...new Set(items.map((x) => String(x.section || "Experience").trim()))];
+        const when = (x) => { const a = String(x.start || "").trim(), b = String(x.end || "").trim(); return a && b ? `${a} – ${b}` : a || b; };
+        const entry = (x) => {
+          const logo = x.logo
+            ? `<img src="${esc(x.logo)}" alt="" width="40" height="40" loading="lazy">`
+            : `<span aria-hidden="true">${esc(String(x.org).trim().charAt(0))}</span>`;
+          const name = x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.org)}</a>` : esc(x.org);
+          const bullets = (x.bullets || []).filter(Boolean);
+          return `<article class="xp">
+            <div class="xp-logo">${logo}</div>
+            <div class="xp-main">
+              <h3>${name}</h3>
+              ${x.role ? `<div class="xp-role">${esc(x.role)}</div>` : ""}
+              ${bullets.length ? `<ul class="xp-bullets">${bullets.map((t) => `<li>${linkify(esc(t))}</li>`).join("")}</ul>` : ""}
+            </div>
+            <div class="xp-meta">${when(x) ? `<div class="xp-dates">${esc(when(x))}</div>` : ""}${x.location ? `<div class="xp-loc">${esc(x.location)}</div>` : ""}</div>
+          </article>`;
+        };
+        expHost.innerHTML = sections.map((sec) =>
+          `<section class="xp-section"><h2 class="sec">${esc(sec)}</h2>${items.filter((x) => String(x.section || "Experience").trim() === sec).map(entry).join("")}</section>`
+        ).join("") || `<p class="hint">Nothing here yet.</p>`;
+      });
+  }
+
+  /* ── Find: search projects, paintings and pages ─────────────────────────
+     Opens with ⌘K, / or the "% find" button. Typing "stats" offers one command, which switches
+     to the stats card. Nothing else runs in here. */
+  let finder = null, finderInput = null;
+  function buildFinder() {
+    finder = document.createElement("dialog");
+    finder.className = "finder";
+    finder.setAttribute("aria-label", "Search the site");
+    finder.innerHTML = `<div class="term">
+      <div class="bar"><span>~/ayush — find</span><button type="button" class="term-x" aria-label="Close">esc</button></div>
       <div class="body">
-        <div class="scroll" aria-live="polite"></div>
-        <label class="promptline"><span class="prompt">ayush ~ %</span>
+        <label class="promptline"><span class="prompt">ayush ~ %</span><span class="cmd">find</span>
           <input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"
-            placeholder="type to search, or try stats" aria-label="Type a search or a command"
-            role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="shell-list"></label>
-        <ul role="listbox" id="shell-list"></ul>
-        <div class="foot"><output></output> <span>· ↑↓ move · ↵ run · tab completes · type help</span></div>
+            placeholder="type anything" aria-label="Search the site"
+            role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="find-list"></label>
+        <ul role="listbox" id="find-list"></ul>
+        <div class="foot"><output></output> <span>· ↑↓ move · ↵ open · type stats for page speed</span></div>
       </div></div>`;
-    document.body.appendChild(shell);
-    const input = $("input", shell), list = $("#shell-list", shell), out = $("output", shell), scroll = $(".scroll", shell);
-    shellInput = input;
+    document.body.appendChild(finder);
+    const input = $("input", finder), list = $("#find-list", finder), out = $("output", finder);
+    finderInput = input;
     let items = [], sel = 0;
-    const parse = () => {
-      const v = input.value.trim(), parts = v.split(/\s+/), word = (parts[0] || "").toLowerCase();
-      if (word === "find") return { cmd: "find", q: parts.slice(1).join(" ") };
-      if (parts.length === 1 && COMMANDS.some((c) => c.c === word)) return { cmd: word, q: "" };
-      return { cmd: "", q: v };
-    };
-    const toBottom = () => { scroll.scrollTop = scroll.scrollHeight; };
     function draw() {
-      const { cmd, q } = parse(), typed = input.value.trim().toLowerCase();
-      const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-      let cmds = [];
-      if (cmd && cmd !== "find") cmds = COMMANDS.filter((c) => c.c === cmd);
-      else if (!cmd && typed && !typed.includes(" ")) cmds = COMMANDS.filter((c) => c.c !== "find" && c.c.startsWith(typed));
-      else if (!typed) cmds = COMMANDS.filter((c) => c.c === "stats" || c.c === "speedtest");
-      let found = [];
-      if (!cmd || cmd === "find") {
-        found = INDEX.filter((it) => { const hay = (it.k + " " + it.t + " " + it.d + " " + it.x).toLowerCase(); return words.every((w) => hay.includes(w)); });
-        if (!words.length) found = found.filter((it) => it.k !== "PAINTING" || PAINTINGS.find((p) => p.title === it.t && p.featured));
-      }
-      items = [...cmds.map((c) => ({ k: "CMD", t: c.c, d: c.d, run: c.c })), ...found.slice(0, Math.max(0, 6 - cmds.length))];
+      const typed = input.value.trim().toLowerCase();
+      const words = typed.split(/\s+/).filter(Boolean);
+      const cmd = typed.length >= 2 && "stats".startsWith(typed) ? [{ k: "CMD", t: "stats", d: "open this page's speed stats", run: "stats" }] : [];
+      let found = INDEX.filter((it) => { const hay = (it.k + " " + it.t + " " + it.d + " " + it.x).toLowerCase(); return words.every((w) => hay.includes(w)); });
+      if (!words.length) found = found.filter((it) => it.k !== "PAINTING" || PAINTINGS.find((p) => p.title === it.t && p.featured));
+      items = [...cmd, ...found.slice(0, 8 - cmd.length)];
       sel = Math.min(sel, Math.max(0, items.length - 1));
       list.innerHTML = items.map((h, i) => {
         const inner = `<span class="k-${h.k}">${h.k === "CMD" ? "RUN" : h.k}</span><span class="t">${esc(h.t)}</span><span class="d">${esc(h.d)}</span>`;
@@ -369,91 +383,106 @@
           ? `<li><a role="option" href="#" data-run="${h.run}" aria-selected="${i === sel}">${inner}</a></li>`
           : `<li><a role="option" href="${esc(h.u)}" aria-selected="${i === sel}"${/^https?:/.test(h.u) ? ' target="_blank" rel="noopener"' : ""}>${inner}</a></li>`;
       }).join("");
-      out.textContent = cmd && cmd !== "find" ? `↵ to run ${cmd}`
-        : !found.length ? (words.length ? "no matches" : "")
-        : found.length + (found.length === 1 ? " match" : " matches") + (found.length > items.length - cmds.length ? `, showing ${items.length - cmds.length}` : "");
+      out.textContent = !found.length ? (words.length ? "no matches" : "")
+        : found.length + (found.length === 1 ? " match" : " matches") + (found.length > items.length - cmd.length ? `, showing ${items.length - cmd.length}` : "");
     }
-    /* Each command keeps a single block of output. Running it again refreshes that block in place
-       and brings it into view, instead of stacking another copy. */
-    runCmd = (c) => {
-      if (c === "clear") scroll.innerHTML = "";
-      else {
-        let el = $(`.entry[data-cmd="${c}"]`, scroll);
-        const isNew = !el;
-        const show = () => (isNew ? toBottom() : el.scrollIntoView({ block: "nearest" }));
-        if (c === "speedtest" && testing && el) { show(); }
-        else {
-          if (isNew) { el = document.createElement("div"); el.className = "entry"; el.dataset.cmd = c; scroll.appendChild(el); }
-          const head = `<div class="echo"><span class="prompt">ayush ~ %</span> ${esc(c)}</div>`;
-          if (c === "help") el.innerHTML = head + `<div class="help">${COMMANDS.map((x) =>
-            `<div><span class="hc">${x.c === "find" ? "find &lt;words&gt;" : x.c}</span><span class="hd">${esc(x.d)}</span></div>`).join("")}
-            <div class="hint"># shortcuts: ⌘K or / opens this, ⌘S runs stats, esc closes</div></div>`;
-          else if (c === "stats") {
-            const hadRows = !!$(".stat-rows", el);
-            if (!hadRows) el.innerHTML = head + `<div class="hint">measuring…</div>`;
-            else $(".stat-rows", el).classList.add("busy");
-            statsBlock().then((html) => { el.innerHTML = head + html; el.scrollIntoView({ block: "nearest" }); });
-          }
-          else if (c === "speedtest") {
-            el.innerHTML = head;
-            const box = document.createElement("div"); box.className = "st-out"; el.appendChild(box);
-            speedtest(box, () => el.scrollIntoView({ block: "nearest" }));
-          }
-          if (!isNew) { el.classList.remove("fresh"); void el.offsetWidth; el.classList.add("fresh"); }
-          show();
-        }
-      }
-      input.value = ""; sel = 0; draw();
-    };
+    const toStats = () => { finder.close(); input.value = ""; draw(); openStats(); };
     input.addEventListener("input", () => { sel = 0; draw(); });
     input.addEventListener("keydown", (e) => {
       const n = items.length;
       if (e.key === "ArrowDown" && n) { sel = (sel + 1) % n; draw(); e.preventDefault(); }
       else if (e.key === "ArrowUp" && n) { sel = (sel - 1 + n) % n; draw(); e.preventDefault(); }
-      else if (e.key === "Tab") {
-        const t = input.value.trim().toLowerCase(), m = COMMANDS.filter((c) => t && c.c.startsWith(t));
-        if (m.length === 1) { input.value = m[0].c + (m[0].c === "find" ? " " : ""); sel = 0; draw(); e.preventDefault(); }
-      } else if (e.key === "Enter") {
+      else if (e.key === "Enter") {
         e.preventDefault();
-        const { cmd } = parse();
-        if (cmd && cmd !== "find") return runCmd(cmd);
+        if (input.value.trim().toLowerCase() === "stats") return toStats();
         const pick = items[sel];
         if (!pick) return;
-        if (pick.run) return runCmd(pick.run);
+        if (pick.run) return toStats();
         $("a", list.children[sel]).click();
       }
     });
-    list.addEventListener("click", (e) => {
-      const a = e.target.closest("[data-run]");
-      if (a) { e.preventDefault(); runCmd(a.dataset.run); input.focus(); }
+    list.addEventListener("click", (e) => { if (e.target.closest("[data-run]")) { e.preventDefault(); toStats(); } });
+    $(".term-x", finder).addEventListener("click", () => finder.close());
+    finder.addEventListener("click", (e) => { if (e.target === finder) finder.close(); });
+    draw();
+    terms.push(draw);
+  }
+  function openFinder() {
+    if (statsCard && statsCard.open) statsCard.close();
+    if (!finder) buildFinder();
+    if (!finder.open) finder.showModal();
+    finderInput.focus();
+    finderInput.select();
+  }
+
+  /* ── Stats card: this page's speed, a Refresh button and a Speed test button ── */
+  let statsCard = null;
+  function buildStatsCard() {
+    statsCard = document.createElement("dialog");
+    statsCard.className = "finder stats-card";
+    statsCard.setAttribute("aria-label", "This page's speed");
+    statsCard.innerHTML = `<div class="term">
+      <div class="bar"><span>~/ayush — stats</span><button type="button" class="term-x" aria-label="Close">esc</button></div>
+      <div class="body">
+        <div class="stats-out" aria-live="polite"></div>
+        <div class="st-out" aria-live="polite"></div>
+        <div class="st-actions">
+          <button type="button" class="run" data-refresh>↻ refresh</button>
+          <button type="button" class="run" data-speedtest>▸ speed test</button>
+        </div>
+      </div></div>`;
+    document.body.appendChild(statsCard);
+    const out = $(".stats-out", statsCard), test = $(".st-out", statsCard);
+    $("[data-refresh]", statsCard).addEventListener("click", () => refreshStats());
+    $("[data-speedtest]", statsCard).addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      if (testing) return;
+      test.textContent = "";
+      btn.disabled = true;
+      await speedtest(test, () => {});
+      btn.disabled = false;
+      btn.textContent = "▸ run again";
     });
-    scroll.addEventListener("click", (e) => {
+    out.addEventListener("click", (e) => {
       const row = e.target.closest(".srow");
       if (!row) return;
       const exp = row.nextElementSibling, open = row.getAttribute("aria-expanded") !== "true";
       row.setAttribute("aria-expanded", String(open));
       exp.hidden = !open;
     });
-    $(".term-x", shell).addEventListener("click", () => shell.close());
-    shell.addEventListener("click", (e) => { if (e.target === shell) shell.close(); });
-    draw();
-    terms.push(draw);
+    $(".term-x", statsCard).addEventListener("click", () => statsCard.close());
+    statsCard.addEventListener("click", (e) => { if (e.target === statsCard) statsCard.close(); });
   }
-  function openShell(run) {
-    if (!shell) buildShell();
-    if (!shell.open) shell.showModal();
-    if (run) runCmd(run);
-    shellInput.focus();
-    shellInput.select();
+  let refreshing = false;
+  async function refreshStats() {
+    if (refreshing) return;
+    refreshing = true;
+    const out = $(".stats-out", statsCard), btn = $("[data-refresh]", statsCard);
+    const rows = $(".stat-rows", out);
+    if (rows) rows.classList.add("busy"); else out.innerHTML = `<div class="hint">measuring…</div>`;
+    btn.disabled = true;
+    const html = await statsBlock();
+    out.innerHTML = html;
+    out.classList.remove("fresh"); void out.offsetWidth; out.classList.add("fresh");
+    btn.disabled = false;
+    refreshing = false;
   }
-  $$(".find-pill:not([data-stats])").forEach((b) => b.addEventListener("click", () => openShell()));
-  $$("[data-stats]").forEach((b) => b.addEventListener("click", () => openShell("stats")));
+  function openStats() {
+    if (finder && finder.open) finder.close();
+    if (!statsCard) buildStatsCard();
+    if (!statsCard.open) statsCard.showModal();
+    $("[data-refresh]", statsCard).focus();
+    refreshStats();
+  }
+
+  $$(".find-pill:not([data-stats])").forEach((b) => b.addEventListener("click", () => openFinder()));
+  $$("[data-stats]").forEach((b) => b.addEventListener("click", () => openStats()));
   document.addEventListener("keydown", (e) => {
     const mod = e.metaKey || e.ctrlKey, key = (e.key || "").toLowerCase();
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName);
-    if (mod && key === "k") { e.preventDefault(); openShell(); }
-    else if (mod && key === "s") { e.preventDefault(); openShell("stats"); }
-    else if (key === "/" && !typing && !mod) { e.preventDefault(); openShell(); }
+    if (mod && key === "k") { e.preventDefault(); openFinder(); }
+    else if (mod && key === "s") { e.preventDefault(); openStats(); }
+    else if (key === "/" && !typing && !mod) { e.preventDefault(); openFinder(); }
   });
 
   /* ── Request more info about a project ──────────────────
@@ -639,7 +668,7 @@
     const at = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
     return `<ul class="stat-rows">${rows}</ul>
       <div class="hint"># measured at ${esc(at)}${m.fcp != null ? ` · when the page first loaded: first paint ${esc(fmtMs(m.fcp))}, load ${esc(fmtMs(m.load))}` : ""}</div>
-      <div class="hint"># click a line to see what it measures · type speedtest to test your connection</div>`;
+      <div class="hint"># click a line to see what it measures</div>`;
   }
 
   /* Speed test: only runs when asked. Latency = median of 5 one-byte requests; download = a 2 MB file. */

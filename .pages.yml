@@ -8,6 +8,13 @@ media:
     extensions: [pdf]
     rename: safe
     maxsize: 20MB
+  - name: logos
+    label: Logos
+    input: images/logos
+    output: /images/logos
+    extensions: [svg, png, jpg, jpeg, webp]
+    rename: safe
+    maxsize: 1MB
 content:
   - name: projects
     label: Projects
@@ -77,6 +84,58 @@ content:
             options:
               media: documents
               extensions: [pdf]
+      - name: draft
+        label: Draft (hidden from the site)
+        type: boolean
+        default: false
+  - name: experience
+    label: Experience
+    type: file
+    path: data/experience.json
+    list: true
+    fields:
+      - name: section
+        label: Section
+        description: e.g. Work Experience, Research Experience, Teaching, Education. Entries with the same section are grouped, and sections appear in the order they first show up in this list.
+        type: string
+        required: true
+      - name: org
+        label: Organisation
+        description: Company, lab or school.
+        type: string
+        required: true
+      - name: url
+        label: Organisation link
+        type: string
+        pattern:
+          regex: '^(https?://\S+)?$'
+          message: Start the address with https://
+      - name: logo
+        label: Logo
+        description: Optional. A small square logo; a letter is shown if left empty.
+        type: image
+        options:
+          media: logos
+      - name: role
+        label: Role or degree
+        type: string
+      - name: location
+        label: Location
+        description: e.g. Mountain View, CA
+        type: string
+      - name: start
+        label: Start
+        description: As you'd write it, e.g. Jun 2024 or 2022.
+        type: string
+      - name: end
+        label: End
+        description: e.g. Aug 2025, or Present.
+        type: string
+      - name: bullets
+        label: Highlights
+        description: One point per item. Web addresses become links.
+        type: text
+        list: true
       - name: draft
         label: Draft (hidden from the site)
         type: boolean

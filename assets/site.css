@@ -336,3 +336,41 @@ dialog.shell { margin-top: 6vh; max-height: 88vh; overflow: auto; }
   .hero .avatar { width: 76px; height: 76px; align-self: start; }
   .hero .who h1 { font-size: 26px; }
 }
+
+/* Find window and stats card */
+.finder .promptline { display: flex; align-items: center; gap: 10px; }
+.stats-card .stats-out .stat-rows { margin-top: 0; }
+.stats-card .stats-out .hint { color: #5d6478; margin: 6px 0 0; font-size: 13px; }
+.stats-card .stats-out.fresh { animation: fresh 0.9s ease-out; }
+.stats-card .st-out { white-space: pre; font: 14px/1.6 var(--mono); margin-top: 12px; }
+.stats-card .st-out:empty { display: none; }
+.stats-card .st-out .hint, .stats-card .st-out .err { white-space: normal; }
+.stats-card .st-out .hint { color: #5d6478; font-size: 13px; }
+.st-actions { display: flex; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #262a33; }
+.st-actions .run { min-height: 36px; padding: 4px 12px; }
+.st-actions .run:disabled { opacity: .55; cursor: progress; }
+@media (prefers-reduced-motion: reduce) { .stats-card .stats-out.fresh { animation: none; } }
+
+/* Experience page */
+.xp-section + .xp-section { margin-top: 8px; }
+.xp { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 4px 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.xp-logo { width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--line); background: var(--soft); display: grid; place-items: center; overflow: hidden; font-weight: 700; color: var(--muted); }
+.xp-logo img { width: 26px; height: 26px; object-fit: contain; }
+.xp h3 { margin: 0; font-size: 16px; letter-spacing: -0.01em; }
+.xp h3 a { color: var(--ink); }
+.xp-role { color: var(--body); font-size: 14px; margin-top: 2px; }
+.xp-bullets { margin: 8px 0 0; padding-left: 18px; color: var(--body); font-size: 14px; }
+.xp-bullets li + li { margin-top: 4px; }
+.xp-bullets a { overflow-wrap: anywhere; }
+.xp-meta { text-align: right; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.xp-dates { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+  .xp { grid-template-columns: 40px minmax(0, 1fr); }
+  .xp-meta { grid-column: 2; grid-row: 2; text-align: left; display: flex; gap: 10px; flex-wrap: wrap; white-space: normal; }
+  .xp-main { grid-column: 2; grid-row: 1; }
+  .xp-main .xp-bullets { margin-bottom: 0; }
+}
+@media (max-width: 374px) {
+  .nav { gap: 8px; font-size: 12.5px; }
+  .find-pill { padding: 4px 7px; gap: 5px; }
+}

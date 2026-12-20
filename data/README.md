@@ -23,6 +23,13 @@ The form is defined in `/.pages.yml`. You can also edit `projects.json` by hand.
 | `links`    |          | List of links or documents. Each has a `label` and either a `url` or a `file`: an uploaded PDF in `files/projects/`, e.g. `{ "label": "Paper", "file": "/files/projects/paper.pdf" }`. PDFs open in a viewer on the page (a new tab on phones). |
 | `draft`    |          | `true` hides it everywhere. |
 
+## Experience: `experience.json`
+
+Also edited in Pages CMS, under **Experience**. Each entry has a `section` (e.g. Work Experience,
+Teaching, Education), `org`, optional `url` and `logo`, `role`, `location`, `start`, `end`
+(e.g. Present) and `bullets` (one point each). Sections appear in the order they first show up;
+`draft: true` hides an entry. Logos live in `images/logos/`.
+
 ## Paintings: `paintings.js`
 
 One line per piece. The format is described at the top of the file. Every painting needs a

@@ -1,0 +1,93 @@
+[
+  {
+    "section": "Work Experience",
+    "org": "Google",
+    "url": "",
+    "logo": "/images/logos/google.svg",
+    "role": "",
+    "location": "Mountain View, CA",
+    "start": "",
+    "end": "",
+    "bullets": [],
+    "draft": true
+  },
+  {
+    "section": "Work Experience",
+    "org": "Electronic Arts",
+    "url": "https://www.ea.com",
+    "logo": "/images/logos/ea.svg",
+    "role": "Software Engineer",
+    "location": "Redwood City, CA",
+    "start": "2022",
+    "end": "",
+    "bullets": [
+      "Worked on the social team, building friends and groups features into games."
+    ],
+    "draft": false
+  },
+  {
+    "section": "Teaching",
+    "org": "Computer Science Mentors, UC Berkeley",
+    "url": "https://github.com/AyushSehgal/Course-Content",
+    "logo": "/images/logos/berkeley.svg",
+    "role": "Mentor, then Senior Mentor",
+    "location": "Berkeley, CA",
+    "start": "",
+    "end": "",
+    "bullets": [
+      "Wrote materials for UC Berkeley CS classes and ran small-group tutoring sections.",
+      "As a senior mentor, trained and mentored new mentors."
+    ],
+    "draft": false
+  },
+  {
+    "section": "Teaching",
+    "org": "After-school computer science program",
+    "url": "",
+    "logo": "",
+    "role": "Started and taught",
+    "location": "Bangkok, Thailand",
+    "start": "",
+    "end": "",
+    "bullets": [
+      "Started a program in high school teaching 5th graders computer science principles."
+    ],
+    "draft": false
+  },
+  {
+    "section": "Education",
+    "org": "Carnegie Mellon University, School of Computer Science",
+    "url": "https://www.cmu.edu",
+    "logo": "/images/logos/cmu.png",
+    "role": "Master's in Artificial Intelligence and Innovation",
+    "location": "Pittsburgh, PA",
+    "start": "2025",
+    "end": "2027",
+    "bullets": [],
+    "draft": false
+  },
+  {
+    "section": "Education",
+    "org": "University of California, Berkeley",
+    "url": "https://www.berkeley.edu",
+    "logo": "/images/logos/berkeley.svg",
+    "role": "Undergraduate degree in Computer Science and Data Science",
+    "location": "Berkeley, CA",
+    "start": "2018",
+    "end": "2022",
+    "bullets": [],
+    "draft": false
+  },
+  {
+    "section": "Education",
+    "org": "Ruamrudee International School",
+    "url": "",
+    "logo": "",
+    "role": "IB Diploma",
+    "location": "Bangkok, Thailand",
+    "start": "",
+    "end": "2018",
+    "bullets": [],
+    "draft": false
+  }
+]
