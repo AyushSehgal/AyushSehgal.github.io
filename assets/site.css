@@ -323,9 +323,9 @@ dialog.shell { margin-top: 6vh; max-height: 88vh; overflow: auto; }
   .hero { grid-template-columns: 96px minmax(0, 1fr) 310px; grid-template-areas: "photo who side-top" "lede lede work"; column-gap: 28px; }
   .hero .avatar { align-self: center; }
   .hero .who { align-self: center; }
-  .hero .links { grid-area: side-top; align-self: center; margin: 0; padding-left: 28px; border-left: 1px solid var(--line); min-height: 96px; align-content: center; }
+  .hero .links { grid-area: side-top; align-self: stretch; align-items: flex-end; margin: 0; padding: 0 0 0 28px; border-left: 1px solid var(--line); }
   .hero .lede { margin-top: 32px; padding-right: 20px; }
-  .hero .work { margin-top: 0; padding: 32px 0 0 28px; border-left: 1px solid var(--line); }
+  .hero .work { margin-top: 0; padding: 20px 0 0 28px; border-left: 1px solid var(--line); }
   .hero .work h2 { margin: 0 0 10px; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--muted); }
   .hero .topics { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .hero .topics li { border-top: 0; border-bottom: 1px solid var(--line); padding: 9px 0; }
