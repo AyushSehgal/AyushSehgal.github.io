@@ -396,3 +396,12 @@ dialog.shell { margin-top: 6vh; max-height: 88vh; overflow: auto; }
   .hero .links { grid-area: links; align-self: start; margin: 0; padding: 10px 0 0; border-left: 0; }
   .hero .affil { grid-area: affil; align-self: stretch; align-content: center; margin: 0; padding: 0 0 0 28px; border-left: 1px solid var(--line); }
 }
+
+/* Hero, v4: the tags sit in a box with an "Experience" label (label shown on wide screens only). */
+.hero .affil-box { grid-area: affil; align-self: start; margin-top: 8px; }
+.hero .affil-box .affil { grid-area: auto; margin: 0; padding: 0; border: 0; }
+.side-label { display: none; }
+@media (min-width: 860px) {
+  .hero .affil-box { align-self: stretch; margin: 0; padding: 0 0 0 28px; border-left: 1px solid var(--line); display: flex; flex-direction: column; justify-content: flex-end; }
+  .side-label { display: block; margin: 0 0 10px; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--muted); }
+}
