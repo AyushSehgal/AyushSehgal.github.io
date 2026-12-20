@@ -387,3 +387,12 @@ dialog.shell { margin-top: 6vh; max-height: 88vh; overflow: auto; }
   .hero .affil { margin: 0; padding: 0 0 0 28px; border-left: 1px solid var(--line); align-self: stretch; }
   .hero .links { grid-area: links; margin: 0; padding: 12px 0 0 28px; border-left: 1px solid var(--line); align-self: stretch; align-items: flex-start; }
 }
+
+/* Hero, v3 (wide screens): contact buttons under the name on the left; affiliation tags at the
+   top of the right column, above "What I work on". */
+@media (min-width: 860px) {
+  .hero { grid-template-areas: "photo who affil" "photo links affil" "lede lede work"; }
+  .hero .who { align-self: end; }
+  .hero .links { grid-area: links; align-self: start; margin: 0; padding: 10px 0 0; border-left: 0; }
+  .hero .affil { grid-area: affil; align-self: stretch; align-content: center; margin: 0; padding: 0 0 0 28px; border-left: 1px solid var(--line); }
+}
