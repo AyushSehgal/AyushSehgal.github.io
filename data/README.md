@@ -26,8 +26,8 @@ The form is defined in `/.pages.yml`. You can also edit `projects.json` by hand.
 ## Experience: `experience.json`
 
 Also edited in Pages CMS, under **Experience**. Each entry has a `section` (e.g. Work Experience,
-Teaching, Education), `org`, optional `url` and `logo`, `role`, `location`, `start`, `end`
-(e.g. Present), a `description` and `bullets` (one point each). For classes, `school` shows under
+Teaching, Education), `org`, optional `url` and `logo`, `role`, `location`,
+a `description` and `bullets` (one point each). For classes, `school` shows under
 the name, and `also` adds more linked names to the same entry. Sections appear in the order they first show up;
 `draft: true` hides an entry. Logos live in `images/logos/`.
 

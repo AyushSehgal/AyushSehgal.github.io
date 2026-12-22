@@ -324,7 +324,6 @@
       .then((list) => {
         const items = (Array.isArray(list) ? list : []).filter((x) => x && x.org && !x.draft);
         const sections = [...new Set(items.map((x) => String(x.section || "Experience").trim()))];
-        const when = (x) => { const a = String(x.start || "").trim(), b = String(x.end || "").trim(); return a && b ? `${a} – ${b}` : a || b; };
         const entry = (x) => {
           const logo = x.logo
             ? `<img src="${esc(x.logo)}" alt="" width="40" height="40" loading="lazy">`
@@ -343,7 +342,7 @@
               ${about ? `<div class="xp-about">${paras(about)}</div>` : ""}
               ${bullets.length ? `<ul class="xp-bullets">${bullets.map((t) => `<li>${linkify(esc(t))}</li>`).join("")}</ul>` : ""}
             </div>
-            <div class="xp-meta">${when(x) ? `<div class="xp-dates">${esc(when(x))}</div>` : ""}${x.location ? `<div class="xp-loc">${esc(x.location)}</div>` : ""}</div>
+            ${x.location ? `<div class="xp-meta">${esc(x.location)}</div>` : ""}
           </article>`;
         };
         expHost.innerHTML = sections.map((sec) =>

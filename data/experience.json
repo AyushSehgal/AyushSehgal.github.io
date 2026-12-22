@@ -6,8 +6,6 @@
     "logo": "/images/logos/google.svg",
     "role": "",
     "location": "Mountain View, CA",
-    "start": "",
-    "end": "",
     "bullets": [],
     "draft": true
   },
@@ -18,8 +16,6 @@
     "logo": "/images/logos/ea.svg",
     "role": "Software Engineer",
     "location": "Redwood City, CA",
-    "start": "2022",
-    "end": "",
     "bullets": [
       "Worked on the social team, building friends and groups features into games."
     ],
@@ -34,8 +30,6 @@
     "logo": "/images/logos/berkeley.svg",
     "role": "Lab assistant, then tutor, then TA",
     "location": "",
-    "start": "From Aug 2019",
-    "end": "",
     "description": "I led lab and discussion sections, developed course content and helped students get through assignments and projects, as well as editing and grading exams. I started my journey as a lab assistant in August 2019, assisting TAs with answering student questions and debugging setup issues, then graduated to becoming a tutor in 2020, and eventually became a TA leading my own section and developing my own content.",
     "bullets": [],
     "draft": false
@@ -49,8 +43,6 @@
     "logo": "/images/logos/berkeley.svg",
     "role": "",
     "location": "",
-    "start": "",
-    "end": "",
     "description": "I led lab and discussion sections, developed course content and helped students get through assignments and projects, as well as editing and grading exams.",
     "bullets": [],
     "draft": false
@@ -64,8 +56,6 @@
     "logo": "/images/logos/berkeley.svg",
     "role": "Undergraduate Student Instructor",
     "location": "",
-    "start": "",
-    "end": "",
     "description": "I was responsible for teaching students in discussions of 10–15 students, working on developing content and providing material for students to study from. I developed exam questions and practical project questions that students used to design their own secure filing system from scratch in Golang.",
     "bullets": [],
     "draft": false
@@ -84,8 +74,6 @@
     "logo": "/images/logos/cmu.png",
     "role": "Teaching Assistant",
     "location": "",
-    "start": "Spring 2026",
-    "end": "Fall 2026",
     "description": "I led two semester-long projects, advising teams to pitch their ideas with clarity, showing their value and gearing them up for success.",
     "bullets": [],
     "draft": false
@@ -97,8 +85,6 @@
     "logo": "/images/logos/berkeley.svg",
     "role": "Mentor, then Senior Mentor",
     "location": "Berkeley, CA",
-    "start": "",
-    "end": "",
     "bullets": [
       "Wrote materials for UC Berkeley CS classes and ran small-group tutoring sections.",
       "As a senior mentor, trained and mentored new mentors."
@@ -112,8 +98,6 @@
     "logo": "",
     "role": "Started and taught",
     "location": "Bangkok, Thailand",
-    "start": "",
-    "end": "",
     "bullets": [
       "Started a program in high school teaching 5th graders computer science principles."
     ],
@@ -126,8 +110,6 @@
     "logo": "/images/logos/cmu.png",
     "role": "Master's in Artificial Intelligence and Innovation",
     "location": "Pittsburgh, PA",
-    "start": "2025",
-    "end": "2027",
     "bullets": [],
     "draft": false
   },
@@ -138,8 +120,6 @@
     "logo": "/images/logos/berkeley.svg",
     "role": "Undergraduate degree in Computer Science and Data Science",
     "location": "Berkeley, CA",
-    "start": "2018",
-    "end": "2022",
     "bullets": [],
     "draft": false
   },
@@ -150,8 +130,6 @@
     "logo": "",
     "role": "IB Diploma",
     "location": "Bangkok, Thailand",
-    "start": "",
-    "end": "2018",
     "bullets": [],
     "draft": false
   }

@@ -141,14 +141,6 @@ content:
         label: Location
         description: e.g. Mountain View, CA
         type: string
-      - name: start
-        label: Start
-        description: As you'd write it, e.g. Jun 2024 or 2022.
-        type: string
-      - name: end
-        label: End
-        description: e.g. Aug 2025, or Present.
-        type: string
       - name: description
         label: Description
         description: What you did, as long as you like. Leave a blank line between paragraphs.
