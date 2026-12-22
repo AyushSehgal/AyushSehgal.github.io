@@ -27,6 +27,71 @@
   },
   {
     "section": "Teaching",
+    "org": "CS61B: Data Structures and Algorithms",
+    "url": "http://datastructur.es",
+    "also": [],
+    "school": "UC Berkeley",
+    "logo": "/images/logos/berkeley.svg",
+    "role": "Lab assistant, then tutor, then TA",
+    "location": "",
+    "start": "From Aug 2019",
+    "end": "",
+    "description": "I led lab and discussion sections, developed course content and helped students get through assignments and projects, as well as editing and grading exams. I started my journey as a lab assistant in August 2019, assisting TAs with answering student questions and debugging setup issues, then graduated to becoming a tutor in 2020, and eventually became a TA leading my own section and developing my own content.",
+    "bullets": [],
+    "draft": false
+  },
+  {
+    "section": "Teaching",
+    "org": "CS61C: Machine Structures",
+    "url": "https://cs61c.org/",
+    "also": [],
+    "school": "UC Berkeley",
+    "logo": "/images/logos/berkeley.svg",
+    "role": "",
+    "location": "",
+    "start": "",
+    "end": "",
+    "description": "I led lab and discussion sections, developed course content and helped students get through assignments and projects, as well as editing and grading exams.",
+    "bullets": [],
+    "draft": false
+  },
+  {
+    "section": "Teaching",
+    "org": "CS161: Computer Security",
+    "url": "https://cs161.org/",
+    "also": [],
+    "school": "UC Berkeley",
+    "logo": "/images/logos/berkeley.svg",
+    "role": "Undergraduate Student Instructor",
+    "location": "",
+    "start": "",
+    "end": "",
+    "description": "I was responsible for teaching students in discussions of 10–15 students, working on developing content and providing material for students to study from. I developed exam questions and practical project questions that students used to design their own secure filing system from scratch in Golang.",
+    "bullets": [],
+    "draft": false
+  },
+  {
+    "section": "Teaching",
+    "org": "11-634: Data Science Capstone Planning",
+    "url": "https://mcds-cmu.github.io/11634/s26/",
+    "also": [
+      {
+        "org": "11-632: Data Science Capstone",
+        "url": "https://mcds-cmu.github.io/11632/f26/"
+      }
+    ],
+    "school": "Carnegie Mellon University",
+    "logo": "/images/logos/cmu.png",
+    "role": "Teaching Assistant",
+    "location": "",
+    "start": "Spring 2026",
+    "end": "Fall 2026",
+    "description": "I led two semester-long projects, advising teams to pitch their ideas with clarity, showing their value and gearing them up for success.",
+    "bullets": [],
+    "draft": false
+  },
+  {
+    "section": "Teaching",
     "org": "Computer Science Mentors, UC Berkeley",
     "url": "https://github.com/AyushSehgal/Course-Content",
     "logo": "/images/logos/berkeley.svg",
@@ -38,7 +103,7 @@
       "Wrote materials for UC Berkeley CS classes and ran small-group tutoring sections.",
       "As a senior mentor, trained and mentored new mentors."
     ],
-    "draft": false
+    "draft": true
   },
   {
     "section": "Teaching",
@@ -52,7 +117,7 @@
     "bullets": [
       "Started a program in high school teaching 5th graders computer science principles."
     ],
-    "draft": false
+    "draft": true
   },
   {
     "section": "Education",

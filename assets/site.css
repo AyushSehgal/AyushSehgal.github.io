@@ -409,3 +409,12 @@ dialog.shell { margin-top: 6vh; max-height: 88vh; overflow: auto; }
 .side-label a span { opacity: 0; transition: opacity .15s; }
 .side-label a:hover { color: var(--ink); text-decoration: none; }
 .side-label a:hover span, .side-label a:focus-visible span { opacity: 1; }
+
+/* Experience: linked names stack, and entries can have a written description */
+.xp-name { display: block; }
+.xp-name + .xp-name { margin-top: 2px; }
+.xp-about { margin-top: 8px; max-width: 68ch; color: var(--body); font-size: 14px; }
+.xp-about p { margin: 0 0 8px; }
+.xp-about p:last-child { margin-bottom: 0; }
+.xp-about a { overflow-wrap: anywhere; }
+.xp h3 a { color: var(--link); }

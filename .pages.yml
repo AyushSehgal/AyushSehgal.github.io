@@ -100,16 +100,34 @@ content:
         type: string
         required: true
       - name: org
-        label: Organisation
-        description: Company, lab or school.
+        label: Organisation or class
+        description: Company, lab, school or class name. This is the heading.
         type: string
         required: true
       - name: url
-        label: Organisation link
+        label: Link
+        description: Where the heading links to, e.g. the class website.
         type: string
         pattern:
           regex: '^(https?://\S+)?$'
           message: Start the address with https://
+      - name: also
+        label: Other names in this entry
+        description: Optional. More linked headings that share this entry, e.g. a second course.
+        type: object
+        list: true
+        fields:
+          - name: org
+            label: Name
+            type: string
+            required: true
+          - name: url
+            label: Link
+            type: string
+      - name: school
+        label: School
+        description: For classes, e.g. UC Berkeley. Shown under the heading.
+        type: string
       - name: logo
         label: Logo
         description: Optional. A small square logo; a letter is shown if left empty.
@@ -131,6 +149,10 @@ content:
         label: End
         description: e.g. Aug 2025, or Present.
         type: string
+      - name: description
+        label: Description
+        description: What you did, as long as you like. Leave a blank line between paragraphs.
+        type: text
       - name: bullets
         label: Highlights
         description: One point per item. Web addresses become links.

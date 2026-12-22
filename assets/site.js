@@ -329,13 +329,18 @@
           const logo = x.logo
             ? `<img src="${esc(x.logo)}" alt="" width="40" height="40" loading="lazy">`
             : `<span aria-hidden="true">${esc(String(x.org).trim().charAt(0))}</span>`;
-          const name = x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.org)}</a>` : esc(x.org);
+          /* One entry can cover several linked names, e.g. two halves of the same course. */
+          const link = (n) => n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.org)}</a>` : esc(n.org);
+          const name = [x, ...(x.also || []).filter((n) => n && n.org)].map((n) => `<span class="xp-name">${link(n)}</span>`).join("");
+          const under = [x.school, x.role].filter(Boolean).map(esc).join(" · ");
+          const about = String(x.description || "").trim();
           const bullets = (x.bullets || []).filter(Boolean);
           return `<article class="xp">
             <div class="xp-logo">${logo}</div>
             <div class="xp-main">
               <h3>${name}</h3>
-              ${x.role ? `<div class="xp-role">${esc(x.role)}</div>` : ""}
+              ${under ? `<div class="xp-role">${under}</div>` : ""}
+              ${about ? `<div class="xp-about">${paras(about)}</div>` : ""}
               ${bullets.length ? `<ul class="xp-bullets">${bullets.map((t) => `<li>${linkify(esc(t))}</li>`).join("")}</ul>` : ""}
             </div>
             <div class="xp-meta">${when(x) ? `<div class="xp-dates">${esc(when(x))}</div>` : ""}${x.location ? `<div class="xp-loc">${esc(x.location)}</div>` : ""}</div>
